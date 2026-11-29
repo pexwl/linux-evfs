@@ -12,6 +12,8 @@
 #include <linux/fs.h>
 #include <linux/quotaops.h>
 #include <linux/iversion.h>
+#include <linux/evfs.h>
+#include <uapi/linux/evfs/ext4.h>
 #include "ext4.h"
 #include "evfs.h"
 #include "ext4_jbd2.h"
@@ -41,11 +43,10 @@ static long ext4_evfs_inode_untrack(struct super_block * sb, unsigned long iinde
 
 // core ext4_evfs functions
 long ext4_evfs_hello(void);
-long ext4_evfs_iver(struct inode *, unsigned long long *);
+long ext4_evfs_iver(struct inode *, struct ext4_evfs_iver_args *);
 long ext4_evfs_block_alloc(struct super_block *, ext4_fsblk_t);
 long ext4_evfs_block_free(struct super_block *, ext4_fsblk_t);
 long ext4_evfs_fspace_iter(struct super_block *, struct ext4_evfs_fsp_iter_args *);
-long evfs_inode_read(struct super_block *, struct evfs_ino_read_args *); 
 long ext4_evfs_inode_alloc(struct super_block *, ino_t);
 long ext4_evfs_inode_free(struct super_block *, ino_t);
 long ext4_evfs_inode_iter(struct super_block *, struct ext4_evfs_ino_iter_args *);
@@ -68,11 +69,9 @@ long ext4_evfs_hello(void)
 /**
  * @brief get inode version
  */
-long ext4_evfs_iver(struct inode * ino, unsigned long long * ver)
+long ext4_evfs_iver(struct inode * ino, struct ext4_evfs_iver_args * args)
 {
-	// print some inode info
-	unsigned long long kver = inode_query_iversion(ino);
-	memcpy(ver, &kver, sizeof(unsigned long long));
+    args->out.iver = inode_query_iversion(ino);
 	return 0;
 }
 
@@ -144,16 +143,8 @@ long ext4_evfs_block_alloc(struct super_block * sb, ext4_fsblk_t bindex)
 	}
 
 	// TODO: find a hole in the extent tree of global inode
-	
-
 	// TODO: insert the allocated blocks to the global inode
 	
-
-	struct ext4_map_blocks map;
-	map.m_lblk = ;
-	map.m_len = ;
-	map.m_pblk = bindex;
-
 	// decrease free count
 	ext4_free_group_clusters_set(sb, grpdsc, EXT4_NUM_B2C(sbi,
 		EXT4_C2B(sbi, ext4_free_group_clusters(sb, grpdsc)) - 1));
@@ -333,54 +324,6 @@ long ext4_evfs_fspace_iter(struct super_block * sb, struct ext4_evfs_fsp_iter_ar
 	return 0;
 }
 
-/**
- * @brief inode statistics with version
- * This is a kernel helper and/or a function hence we don't copy to
- * user directly here
- */
-long evfs_inode_read(struct super_block * sb, struct evfs_ino_read_args * args)
-{
-	int ret = 0;
-	struct inode * ino = ext4_iget(sb, args->in.iindex, EXT4_IGET_NORMAL);
-	if (IS_ERR(ino)) {
-		ret = PTR_ERR(ino);
-		goto out;
-	}
-
-	inode_lock_shared(ino);
-
-	evfs_stat stat;
-	stat.est_dev = ino->i_sb->s_dev;
-	stat.est_ino = ino->i_ino;
-	stat.est_mode = ino->i_mode;
-	stat.est_nlink = ino->i_nlink;
-	stat.est_uid = ino->i_uid.val;
-	stat.est_gid = ino->i_gid.val;
-
-	if (S_ISBLK(ino->i_mode) || S_ISCHR(ino->i_mode)) {
-		stat.est_rdev = ino->i_rdev;
-	}
-
-	stat.est_version = inode_query_iversion(ino);
-	stat.est_size = ino->i_size;
-	stat.est_blksize = i_blocksize(ino);
-	stat.est_blocks = ino->i_blocks;
-	stat.est_atime = ino->__i_atime.tv_sec;
-	stat.est_atime_nsec = ino->__i_atime.tv_nsec;
-	stat.est_mtime = ino->__i_mtime.tv_sec;
-	stat.est_mtime_nsec = ino->__i_mtime.tv_nsec;
-	stat.est_ctime = ino->__i_ctime.tv_sec;
-	stat.est_ctime_nsec = ino->__i_ctime.tv_nsec;
-
-	inode_unlock_shared(ino);
-
-	memcpy(&(args->out), &stat, sizeof(evfs_stat));
-	iput(ino);
-
-out:
-	return (long) ret; 
-}
-
 /** 
  * @brief journal a inode allocation.
  * 
@@ -487,6 +430,10 @@ static long __ext4_evfs_inode_alloc(struct super_block * sb, ino_t iindex, evfs_
 	// this shouldn't fail: tracking is protected by test_and_set
 	// and only evfs_inode_free can release the tracking bit
 	BUG_ON(err < 0);
+
+    // TODO: link i_op, i_fop and i_mapping->a_ops before
+    // ----: insertion because they are required for normal
+    // ----: file system operations such as `cp` and `ln`
 
 	// you must locked a dangling inode here
 	if (insert_inode_locked(ino) < 0) {
@@ -618,7 +565,7 @@ long ext4_evfs_inode_alloc_gbl(struct super_block * sb)
 			// ext4 error, do not touch the reserved block
 			if (i == 0 && (iindex + 1) < EXT4_FIRST_INO(sb)) break; 
 			if (__ext4_evfs_inode_alloc(sb, iindex + 1, ext4_evfs_inode_track_gbl)) { 
-                // allocation fails, find the next zero bit
+				// allocation fails, find the next zero bit
 				if(find_inode_bit(sb, i, bitmap, &iindex) == 0) break;
 			}
 
@@ -681,6 +628,9 @@ long ext4_evfs_dentry_add(struct super_block * sb, struct ext4_evfs_de_add_args 
 	struct dentry * child_dentry;
 	struct qstr qname;
 	int ret = 0, err;
+
+    // sanitize string
+	args->in.name[sizeof(args->in.name) - 1] = 0;
 
 	size_t name_len = strlen(args->in.name);
 	if (name_len == 0 || name_len > EXT4_NAME_LEN) {
@@ -856,6 +806,9 @@ long ext4_evfs_dentry_delete(struct super_block * sb, struct ext4_evfs_de_delete
 	bool parent_dput_called = false;
 	bool child_dput_called = false;
 	int ret = 0, err;
+
+    // sanitize string
+	args->in.name[sizeof(args->in.name) - 1] = 0;
 
 	// get directory inode
 	dir_inode = ext4_iget(sb, args->in.dir_ino_num, EXT4_IGET_NORMAL);
@@ -1407,180 +1360,46 @@ long ext4_ioctl_evfs(unsigned int cmd, struct inode * ino, struct super_block * 
 			return ext4_evfs_block_free(sb, (ext4_fsblk_t) arg);
 		case EXT4_EVFS_FSP_ITER:
 		{
-			struct ext4_evfs_fsp_iter_args k_args;
-			struct ext4_evfs_fsp_iter_args __user * u_args =
-				(struct ext4_evfs_fsp_iter_args __user *) arg;
-
-			if (copy_from_user(&(k_args.in), &(u_args->in),
-						sizeof(k_args.in)))
-				return -EFAULT;
-
-			ret = ext4_evfs_fspace_iter(sb, &k_args);
-			if (copy_to_user(&(u_args->out), &(k_args.out),
-						sizeof(k_args.out)))
-				return -EFAULT;
-
-			return ret;
+            evfs_iowr(struct ext4_evfs_fsp_iter_args, arg, sb, ext4_evfs_fspace_iter);
 		}
 		case EXT4_EVFS_IVER:
 		{
-			unsigned long long k_ver;
-			ret = ext4_evfs_iver(ino, &k_ver);
-			if (copy_to_user((void __user *) arg, &k_ver, sizeof(k_ver)))
-				return -EFAULT;
-
-			return ret;
+            evfs_ior(struct ext4_evfs_iver_args, arg, ino, ext4_evfs_iver);
 		}
 		case EXT4_EVFS_INO_ALLOC:
 			return ext4_evfs_inode_alloc(sb, (ino_t) arg);
 		case EXT4_EVFS_INO_FREE:
 			return ext4_evfs_inode_free(sb, (ino_t) arg);
-		case EXT4_EVFS_INO_READ:
-		{
-			struct evfs_ino_read_args k_args;
-			struct evfs_ino_read_args __user * u_args =
-				(struct evfs_ino_read_args __user *) arg;
-
-			if (copy_from_user(&(k_args.in), &(u_args->in),
-						sizeof(k_args.in)))
-				return -EFAULT;
-			
-			ret = evfs_inode_read(sb, &k_args);
-			if (copy_to_user(&(u_args->out), &(k_args.out),
-						sizeof(k_args.out)))
-				return -EFAULT;
-
-			return ret;
-		}
 		case EXT4_EVFS_INO_ITER:
 		{
-			struct ext4_evfs_ino_iter_args k_args;
-			struct ext4_evfs_ino_iter_args __user * u_args =
-				(struct ext4_evfs_ino_iter_args __user *) arg;
-
-			if (copy_from_user(&(k_args.in), &(u_args->in),
-						sizeof(k_args.in)))
-				return -EFAULT;
-			
-			ret = ext4_evfs_inode_iter(sb, &k_args);
-			if (copy_to_user(&(u_args->out), &(k_args.out),
-						sizeof(k_args.out)))
-				return -EFAULT;
-
-			return ret;
+            evfs_iowr(struct ext4_evfs_ino_iter_args, arg, sb, ext4_evfs_inode_iter);
 		}
 		case EXT4_EVFS_DEN_ADD:
 		{
-			struct ext4_evfs_de_add_args k_args;
-			struct ext4_evfs_de_add_args __user * u_args =
-				(struct ext4_evfs_de_add_args __user *) arg;
-
-			if (copy_from_user(&(k_args.in), &(u_args->in), sizeof(k_args.in)))
-				return -EFAULT;
-
-			k_args.in.name[sizeof(k_args.in.name) - 1] = 0;
-			return ext4_evfs_dentry_add(sb, &k_args);
+            evfs_iow(struct ext4_evfs_de_add_args, arg, sb, ext4_evfs_dentry_add);
 		}
 		case EXT4_EVFS_DEN_READ:
 		{
-			struct ext4_evfs_de_read_args k_args;
-			struct ext4_evfs_de_read_args __user * u_args =
-				(struct ext4_evfs_de_read_args __user *) arg;
-
-			if (copy_from_user(&(k_args.in), &(u_args->in),
-						sizeof(k_args.in)))
-				return -EFAULT;
-
-			ret = ext4_evfs_dentry_read(sb, &k_args);
-			if (copy_to_user(&(u_args->out), &(k_args.out),
-						sizeof(k_args.out)))
-				return -EFAULT;
-
-			return ret;
+            evfs_iowr(struct ext4_evfs_de_read_args, arg, sb, ext4_evfs_dentry_read);
 		}
 		case EXT4_EVFS_DEN_DELETE:
 		{
-			struct ext4_evfs_de_delete_args k_args;
-			struct ext4_evfs_de_delete_args __user * u_args =
-				(struct ext4_evfs_de_delete_args __user *) arg;
-			if (copy_from_user(&(k_args.in), &(u_args->in), sizeof(k_args.in)))
-				return -EFAULT;
-
-			k_args.in.name[sizeof(k_args.in.name) - 1] = 0;
-			return ext4_evfs_dentry_delete(sb, &k_args);
+            evfs_iow(struct ext4_evfs_de_delete_args, arg, sb, ext4_evfs_dentry_delete);
 		}
 		case EXT4_EVFS_DEN_UPDATE:
 		{
-			struct ext4_evfs_de_update_args k_args;
-			struct ext4_evfs_de_update_args __user * u_args =
-				(struct ext4_evfs_de_update_args __user *) arg;
-			if (copy_from_user(&(k_args.in), &(u_args->in), sizeof(k_args.in)))
-				return -EFAULT;
-
-			ret = ext4_evfs_dentry_update(sb, &k_args);
-			return ret;
+            evfs_iow(struct ext4_evfs_de_update_args, arg, sb,
+                ext4_evfs_dentry_update);
 		}
 		case EXT4_EVFS_EXT_READ:
 		{
-			struct ext4_evfs_ext_read_args k_args;
-			struct ext4_evfs_ext_read_args __user * u_args =
-				(struct ext4_evfs_ext_read_args __user *) arg;
-			void __user * u_exts;
-
-			if (copy_from_user(&(k_args.in), &(u_args->in), sizeof(k_args.in)))
-				return -EFAULT;
-			
-			if (copy_from_user(&u_exts, &(u_args->out.exts), sizeof(void *)))
-				return -EFAULT;
-			
-			size_t ext_arr_size = sizeof(struct ext4_evfs_ext) * k_args.in.max_num_exts;
-			k_args.out.exts = (struct ext4_evfs_ext *) kmalloc(ext_arr_size, GFP_KERNEL);
-			if (k_args.out.exts == NULL) return -ENOMEM;
-
-			ret = ext4_evfs_extent_read(sb, &k_args);
-			if (copy_to_user(&(u_args->out.num_exts), &(k_args.out.num_exts), sizeof(unsigned int))) {
-				kfree(k_args.out.exts);
-				return -EFAULT;
-			}
-
-			if (copy_to_user(u_exts, k_args.out.exts, ext_arr_size)) {
-				kfree(k_args.out.exts);
-				return -EFAULT;
-			}
-
-			kfree(k_args.out.exts);
-			return ret;
+            evfs_arr_iowr(struct ext4_evfs_ext_read_args, arg, struct ext4_evfs_ext,
+                exts, num_exts, max_num_exts, sb, ext4_evfs_extent_read);
 		}
 		case EXT4_EVFS_EXT_MV:
 		{
-			struct ext4_evfs_ext_mv_args k_args;
-			struct ext4_evfs_ext_mv_args __user * u_args =
-				(struct ext4_evfs_ext_mv_args __user *) arg;
-			void __user * u_exts;
-
-			if (copy_from_user(&(k_args.in), &(u_args->in), sizeof(k_args.in)))
-				return -EFAULT;
-
-			if (copy_from_user(&u_exts, &(u_args->out.exts), sizeof(void *)))
-				return -EFAULT;
-			
-			size_t ext_arr_size = sizeof(struct ext4_evfs_ext) * k_args.in.ext.len;
-			k_args.out.exts = (struct ext4_evfs_ext *) kmalloc(ext_arr_size, GFP_KERNEL);
-			if (k_args.out.exts == NULL) return -ENOMEM;
-			
-			ret = ext4_evfs_extent_move(sb, &k_args);
-			if (copy_to_user(&(u_args->out.num_exts), &(k_args.out.num_exts), sizeof(unsigned int))) {
-				kfree(k_args.out.exts);
-				return -EFAULT;
-			}
-
-			if (copy_to_user(u_exts, k_args.out.exts, ext_arr_size)) {
-				kfree(k_args.out.exts);
-				return -EFAULT;
-			}
-
-			kfree(k_args.out.exts);
-			return ret;
+            evfs_arr_iowr(struct ext4_evfs_ext_mv_args, arg, struct ext4_evfs_ext,
+                exts, num_exts, ext.len, sb, ext4_evfs_extent_move);
 		}
 		default:
 			return -ENOTTY;

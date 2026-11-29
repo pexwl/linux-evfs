@@ -1,147 +1,190 @@
 #include <linux/fs.h>
 #include <linux/f2fs_fs.h>
 #include <linux/evfs.h>
+#include <uapi/linux/evfs/f2fs.h>
 #include <linux/math.h>
 #include "f2fs.h"
 #include "segment.h"
+#include "node.h"
 #include "evfs.h"
 
-/* there is a similar helper available in kernel 6.9;
- * In 6.8, the arithematic is in fs/f2fs/f2fs.h: `inc_valid_block_count`
- */
-static unsigned int f2fs_evfs_get_available_block_count(struct f2fs_sb_info * sbi)
+static long f2fs_evfs_inode_track(struct super_block * sb, struct inode * ino)
 {
-	// main area block counts - overprovisioning
-	unsigned int avail_user_block_count = sbi->user_block_count - sbi->current_reserved_blocks;
-	// skip checking allow_reserved_blocks since only inode can has root_reserved_blocks
-	if (F2FS_IO_ALIGNED(sbi)) avail_user_block_count -=
-		sbi->blocks_per_seg * SM_I(sbi)->additional_reserved_segments;
-
-	if (unlikely(is_sbi_flag_set(sbi, SBI_CP_DISABLED))) {
-		if (avail_user_block_count > sbi->unusable_block_count) {
-			avail_user_block_count -= sbi->unusable_block_count;
-		} else {
-			avail_user_block_count = 0;
-		}
-	}
-
-	return avail_user_block_count;
-}
-
-/* get the maximum free sections without triggering fg gc
- */
-static unsigned int f2fs_evfs_get_max_free_secs(struct f2fs_sb_info * sbi)
-{
-	unsigned int lower_secs, upper_secs;
-	bool curseg_space;
-
-	__get_secs_required(sbi, &lower_secs, &upper_secs, &curseg_space);
-
-	unsigned int free_secs = free_sections(sbi);	
-	unsigned int threshold = reserved_sections(sbi) + F2FS_EVFS_SECS_MARGIN;
-	if (curseg_space) {
-		threshold += lower_secs;
-	} else {
-		threshold += upper_secs;
-	}
-
-	if (free_secs > threshold) return free_secs - threshold - 1;
+	(void) sb;
+	(void) ino;
 	return 0;
 }
 
-long f2fs_evfs_hello(struct super_block *);
+static long f2fs_evfs_inode_track_gbl(struct super_block * sb, struct inode * ino)
+{
+	(void) sb;
+	(void) ino;
+	return 0;
+}
+
+static long f2fs_evfs_inode_untrack(struct super_block * sb, struct inode * ino)
+{
+	(void) sb;
+	(void) ino;
+	return 0;
+}
+
+
+long f2fs_evfs_hello(void);
 long f2fs_evfs_extent_alloc(struct super_block *, struct f2fs_evfs_ext_alloc_args *);
+long f2fs_evfs_extent_free(struct super_block *, struct f2fs_evfs_ext_free_args *);
+long f2fs_evfs_inode_alloc(struct super_block *, nid_t);
 
 /**
  * @brief hello from ext4_evfs
  */
-long f2fs_evfs_hello(struct super_block * sb)
+long f2fs_evfs_hello(void)
 {
-    (void) sb;
 	printk(KERN_INFO "Hello, bad apple!\n");
 	return 0;
 }
 
+/**
+ * @brief allocate an extent with journaling
+ */
 long f2fs_evfs_extent_alloc(struct super_block * sb, struct f2fs_evfs_ext_alloc_args * args)
 {
+	(void) sb;
+	(void) args;
+	return -ENOTTY;
+}
+
+/**
+ * @brief allocate an inode with journaling
+ */
+static long __f2fs_evfs_inode_alloc(struct super_block * sb, nid_t iindex, evfs_track_fn track_fn)
+{
+	(void) sb;
+	(void) iindex;
 	long ret = 0;
-	struct f2fs_sb_info * sbi = sb->s_fs_info;
-	struct sit_info * sit_i = SIT_I(sbi);
-	struct f2fs_sm_info * segman = SM_I(sbi);
-	struct free_segmap_info * fsm = segman->free_info;
-	unsigned int start = args->in.start;
-	unsigned int len = args->in.len;
-	unsigned int max_len = MAX_BLKADDR(sbi) - start;
-	unsigned int diff = 0;
+	/*
+	struct f2fs_sb_info * sbi = F2FS_SB(sb);
 
-	// narrow the range if start is at reserved zone and len exceeds maximum available blocks
-	if (start < segman->main_blkaddr) {
-        diff = segman->main_blkaddr - start;
-        if (diff >= len) {
-            len = 0;
-        } else {
-            len -= diff; 
-        }
+	// reject reserved inode numbers
+	if ((ret = f2fs_check_nid_range(sbi, iindex)) < 0)
+		goto out;
 
-        diff = 0;
-        start = segman->main_blkaddr;
-    }
+	if (iindex == sbi->node_ino_num || iindex == sbi->meta_ino_num ||
+		iindex == sbi->root_ino_num) {
+		ret = -EEXIST;
+		goto out;
+	}
 
-	if (len > max_len) len = max_len;
-	if (len == 0) goto nospace;
+	if (f2fs_sb_has_quota_ino(sbi)) {
+		for (int i = 0; i < F2FS_MAX_QUOTAS; i++) {
+			if (iindex == sbi->raw_super->qf_ino[i]) {
+				ret = -EEXIST;
+				goto out;
+			}
+		}
+	}
 
-    unsigned int start_rel = start - segman->main_blkaddr;
-    unsigned int blocks_per_group = blocks_per_seg;
-	unsigned int s_start = start_rel / sbi->blocks_per_group;
-	unsigned int s_end = (start_rel + len) / sbi->blocks_per_group;
+	// check if the specific nid is free
+	struct f2fs_nm_info * nm_i = NM_I(sbi);
+	mutex_lock(&(nm_i->build_lock));
+	f2fs_down_read(&(nm_i->nat_tree_lock));
+	unsigned int nat_offset = NAT_BLOCK_OFFSET(iindex);
+	unsigned int nid_offset = iindex - START_NID(iindex);
+	if (test_bit_le(nat_offset, nm_i->nat_block_bitmap)) {
+		// fast path: nat block is cached
+		if (test_bit_le(nid_offset, nm_i->free_nid_bitmap[nat_offset])) {
+			ret = -EEXIST;
+			goto rlse_nat_cache_lock;
+		}
 
-	// unsigned int blk_offset = start % sbi->blocks_per_seg;
-	// DONE: down_read ckpt lock, down_read curseg_lock and down_write sentry_lock
-	f2fs_lock_op(sbi);
-	f2fs_down_read(&(segman->curseg_lock));
-	down_write(&(sit_i->sentry_lock));
+		add_free_nid(sbi, iindex, true, false);
+		
+		// check if a journal allocates the nid
+		struct curseg_info * curseg = CURSEG_I(sbi, CURSEG_HOT_DATA);
+		struct f2fs_journal * journal = curseg->journal;
+		down_read(&(curseg->journal_rwsem));
+		if (f2fs_lookup_journal_in_cursum(journal, NAT_JOURNAL, iindex, 0) >= 0) {
+			ret = -EEXIST;
+		}
+		up_read(&(curseg->journal_rwsem));
+	} else {
+		// slow path: needs to read the nat entry from disk
+		struct page * pg = get_current_nat_page(sbi, iindex);
+		if (IS_ERR(pg)) {
+			ret = PTR_ERR(pg);
+			goto rlse_nat_cache_lock;
+		}
 
-	unsigned int free_secs = 0;
-	spin_lock(&(fsm->segmap_lock));
-	free_secs = f2fs_evfs_get_max_free_secs(sbi);
+		ret = scan_nat_page(sbi, pg, iindex);
 
-	// TODO: find maximum segments we can allocate
-    unsigned int max_s_start = 0, max_s_len = 0;
-    unsigned int arr[s_end - s_start + 1], alen = s_end - s_start, last_used;
-    for (unsigned int i = 0, ri = alen; i <= alen; i++, ri--) {
-        if (test_bit(g_start + ri, fsm->free_segmap)) {
-            last_used = ri;
-            arr[ri] = 0;
-            continue;
-        }
+		// get_current_nat_page -> ... -> __get_meta_page
+		// holds the lock to scan_nat_page, when this is done,
+		// the lock needs to be released
+		f2fs_put_page(pg, 1);
+		scan_curseg_cache(sbi);
+	}
 
-        arr[ri] = last_used - ri;
-        if (arr[ri] > free_secs) arr[ri] = free_secs;
-    }
+rlse_nat_cache_lock:
+	f2fs_up_read(&(nm_i->nat_tree_lock));
+	if (ret != 0) {
+		mutex_unlock(&(nm_i->build_lock));
+		goto out;
+	}
 
-    for (unsigned int i = 0; i < alen; i++) {
-        if (arr[i] > max_g_len) {
-            max_g_len = arr[i];
-            max_g_start = i + g_start;    
-        }
-    }
+	// update free nid and counter
+	struct free_nid * i = __lookup_free_nid_list(nm_i, iindex);
+	if (i == NULL) f2fs_bug_on(sbi, i == NULL);
 
-	spin_unlock(&(fsm->segmap_lock));
+	__move_free_nid(sbi, i, FREE_NID, PREALLOC_NID);
+	nm_i->available_nids--;
+	update_free_nid_bitmap(sbi, iindex, false, false);
 
-	up_write(&(sit_i->sentry_lock));
-	// TODO: update SSA here
-	f2fs_up_read(&(segman->curseg_lock));
-	f2fs_unlock_op(sbi);
+	// unlock
+	mutex_unlock(&(nm_i->build_lock));                		
+                                                      
+	// nid claimed, create a VFS indoe structure      		
+	struct inode * ino = new_inode(sb);               		
+	struct f2fs_inode_info * fi = F2FS_I(ino);
+	if (!ino) {                                       		
+		ret = -ENOMEM;
+		goto out;
+	}
 
-	// NOOP: drop per-cpu alloc_valid_block_count and total_valid_block_count after allocation
+	// fill the metadata
+	ino->i_ino = iindex;
+	ino->i_mode = S_IFREG | 0644;
+	ino->i_blocks = 0;
+	simple_inode_init_ts(ino);
+	set_nlink(ino, 1);
+	ino->i_generation = get_random_u32();
+	ino->i_state |= I_LINKABLE;
+	fi->i_crtime = inode_get_mtime(ino);
 
-nospace:
-	ret = -ENOSPC;
-	args->out.start = 0;
-	args->out.len = 0;
+	if (insert_inode_locked(ino) < 0) {
+		ret = -EINVAL;
+		goto rlse_ino;
+	}
 
-terminate:
+	fi->i_projid = make_kprojid(&init_user_ns, F2FS_DEF_PROJID);
+
+rlse_ino:
+	make_bad_inode(ino);
+	set_inode_flag(inode, FI_FREE_NID);
+	iput(ino);
+
+out:
+	if (ret == EFSCORRUPTED) {
+		f2fs_err(sbi, "NAT is corrupted");
+		set_sbi_flag(sbi, SBI_NEED_FSCK);
+		f2fs_handle_error(sbi, ERROR_INCONSISTENT_NAT);
+	}*/
+
 	return ret;
+}
+
+long f2fs_evfs_inode_alloc(struct super_block * sb, nid_t iindex)
+{
+	return __f2fs_evfs_inode_alloc(sb, iindex, f2fs_evfs_inode_track);
 }
 
 long f2fs_ioctl_evfs(unsigned int cmd, struct file * filp, unsigned long arg)
@@ -150,23 +193,16 @@ long f2fs_ioctl_evfs(unsigned int cmd, struct file * filp, unsigned long arg)
 	struct inode * inode = file_inode(filp);
 	struct super_block * sb = inode->i_sb;
 	switch(cmd) {
-        case F2FS_EVFS_HELLO:
-            return f2fs_evfs_hello(sb);
+		case F2FS_EVFS_HELLO:
+			return f2fs_evfs_hello();
 		case F2FS_EVFS_EXT_ALLOC:
-			struct f2fs_evfs_ext_alloc_args k_args;
-			struct f2fs_evfs_ext_alloc_args __user * u_args =
-				(struct f2fs_evfs_ext_alloc_args __user *) arg;
-
-			if (copy_from_user(&(k_args.in), &(u_args->in),
-						sizeof(k_args.in)))
-				return -EFAULT;
-			
-			ret = f2fs_evfs_extent_alloc(sb, &k_args);
-			if (copy_to_user(&(u_args->out), &(k_args.out),
-						sizeof(k_args.out)))
-				return -EFAULT;
-
-			return ret;
+		{
+			evfs_iowr(struct f2fs_evfs_ext_alloc_args, arg, sb, f2fs_evfs_extent_alloc);
+		}
+		case F2FS_EVFS_INO_ALLOC:
+		{
+			return f2fs_evfs_inode_alloc(sb, (ino_t) arg);
+		}
 		default:
 			return -ENOTTY;
 	}

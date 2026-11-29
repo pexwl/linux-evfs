@@ -1,47 +1,20 @@
 #include <linux/types.h>
 
-#ifndef _GENERIC_EVFS
-#define _GENERIC_EVFS
-
-struct evfs_ino_read_out
-{
-	unsigned long est_dev;
-	unsigned long est_ino;
-	unsigned int est_mode;
-	unsigned int est_nlink;
-	unsigned int est_uid;
-	unsigned int est_gid;
-	unsigned long est_rdev;
-	unsigned long est_version;
-	long est_size;
-	int est_blksize;
-	int __pad1;
-	long est_blocks;
-	long est_atime;
-	unsigned long est_atime_nsec;
-	long est_mtime;
-	unsigned long est_mtime_nsec;
-	long est_ctime;
-	unsigned long est_ctime_nsec;
-	unsigned int __unused4;
-	unsigned int __unused5;
-};
-
-struct evfs_ino_read_args
-{
-	struct {
-		unsigned long iindex;
-	} in;
-	struct evfs_ino_read_out out;
-};
-
-typedef struct evfs_ino_read_out evfs_stat;
+#ifndef EXT4_EVFS
+#define EXT4_EVFS
 
 #ifndef EXT4_NAME_LEN
 #define EXT4_NAME_LEN 255
 #endif
 
-// dentry operation params and/or return values
+struct ext4_evfs_iver_args
+{
+	struct {} in;
+	struct {
+		unsigned long long iver;
+	} out;
+};
+
 struct ext4_evfs_de_add_args
 {
 	struct {
@@ -139,19 +112,6 @@ struct ext4_evfs_ext_mv_args
 	
 };
 
-struct f2fs_evfs_ext_alloc_args
-{
-	struct {
-		unsigned int start;
-		unsigned int len;
-	} in;
-	struct  {
-		unsigned int start;
-		unsigned int len;
-	} out;
-};
-
-
 #define EXT4_EVFS_HELLO _IO('f', 100)
 #define EXT4_EVFS_BLK_ALLOC _IO('f', 101)
 #define EXT4_EVFS_BLK_FREE _IO('f', 102)
@@ -165,16 +125,10 @@ struct f2fs_evfs_ext_alloc_args
 #define EXT4_EVFS_DEN_UPDATE _IOW('f', 102, struct ext4_evfs_de_update_args)
 
 #define EXT4_EVFS_FSP_ITER _IOWR('f', 100, struct ext4_evfs_fsp_iter_args)
-#define EXT4_EVFS_INO_READ _IOWR('f', 101, struct evfs_ino_read_args)
-#define EXT4_EVFS_INO_ITER _IOWR('f', 102, struct ext4_evfs_ino_iter_args)
-#define EXT4_EVFS_DEN_READ _IOWR('f', 103, struct ext4_evfs_de_read_args)
-#define EXT4_EVFS_EXT_READ _IOWR('f', 104, struct ext4_evfs_ext_read_args)
-#define EXT4_EVFS_EXT_MV _IOWR('f', 105, struct ext4_evfs_ext_mv_args)
-
-
-#define F2FS_EVFS_HELLO _IO('f', 120)
-
-#define F2FS_EVFS_EXT_ALLOC _IOW('f', 120, struct f2fs_evfs_ext_alloc_args)
+#define EXT4_EVFS_INO_ITER _IOWR('f', 101, struct ext4_evfs_ino_iter_args)
+#define EXT4_EVFS_DEN_READ _IOWR('f', 102, struct ext4_evfs_de_read_args)
+#define EXT4_EVFS_EXT_READ _IOWR('f', 103, struct ext4_evfs_ext_read_args)
+#define EXT4_EVFS_EXT_MV _IOWR('f', 104, struct ext4_evfs_ext_mv_args)
 
 #endif
 
