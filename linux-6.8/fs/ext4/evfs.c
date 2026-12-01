@@ -1350,7 +1350,6 @@ out:
 
 long ext4_ioctl_evfs(unsigned int cmd, struct inode * ino, struct super_block * sb, unsigned long arg)
 {
-	long ret = 0;
 	switch(cmd) {
 		case EXT4_EVFS_HELLO:
 			return ext4_evfs_hello();
