@@ -561,10 +561,18 @@ long ext4_evfs_inode_alloc_gbl(struct super_block * sb)
 		struct buffer_head * bitmap = ext4_read_inode_bitmap(sb, i);
 		if (IS_ERR(bitmap)) continue;
 
+        // find once and if not found go to the next group
+        if (find_inode_bit(sb, i, bitmap, &iindex) == 0) {
+		    brelse(bitmap);
+            continue;
+        }
+
 		do {
 			// ext4 error, do not touch the reserved block
-			if (i == 0 && (iindex + 1) < EXT4_FIRST_INO(sb)) break; 
-			if (__ext4_evfs_inode_alloc(sb, iindex + 1, ext4_evfs_inode_track_gbl)) { 
+			if (i == 0 && (iindex + 1) < EXT4_FIRST_INO(sb)) break;
+
+            unsigned long ino_num = iindex + 1 + i * EXT4_INODES_PER_GROUP(sb);
+			if (__ext4_evfs_inode_alloc(sb, ino_num , ext4_evfs_inode_track_gbl)) { 
 				// allocation fails, find the next zero bit
 				if(find_inode_bit(sb, i, bitmap, &iindex) == 0) break;
 			}

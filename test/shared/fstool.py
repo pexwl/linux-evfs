@@ -1,13 +1,11 @@
+import os
 import subprocess
 from pathlib import Path
-from . import util
+from . import util, libc
 
 def fstool(exec, img_path, args=None, retcodes=[0]): 
     if args is None:
         args = []
-
-    if not util.fexist(img_path) and not util.bexist(img_path):
-        raise FileNotFoundError(f"'{img_path}' not found")
 
     mkfs_obj_dir = Path("/sbin")
     mkfs_plst = list(mkfs_obj_dir.glob(f"{exec}"))
@@ -25,8 +23,8 @@ def fstool(exec, img_path, args=None, retcodes=[0]):
     return cproc.stdout
 
 
-def mkfs(fs, img_path, size, is_file, args=None):
-    if is_file:
+def mkfs(fs, img_path, size, args=None):
+    if not util.bexist(img_path):
         if util.run_ss("truncate.sh", {
             "TEVFS_DISK_SIZE": size,
             "TEVFS_IMG_PATH": img_path
@@ -38,4 +36,22 @@ def mkfs(fs, img_path, size, is_file, args=None):
 
 def fsck(fs, img_path, args=None, retcodes=[0]):
     return fstool(f"fsck.{fs}", img_path, args, retcodes)
+
+
+def debugfs(img_path, args=None):
+    return fstool(f"debugfs", img_path, args=args)
+
+
+def fsfreeze(mnt_pt):
+    return fstool(f"fsfreeze", mnt_pt, ["-f"])
+
+
+def fsunfreeze(mnt_pt):
+    return fstool(f"fsfreeze", mnt_pt, ["-u"])
+
+
+def syncfs(fd):
+    if libc.lib.syncfs(fd) != 0:
+        err = libc.lib.ffi.errno
+        raise OSError(err, os.strerror(err), fd)
 
