@@ -241,10 +241,10 @@ rlse_nat_cache_lock:
 	
 	clear_inode_flag(ino, FI_NEW_INODE);
 	f2fs_update_time(sbi, REQ_TIME);
-	f2fs_put_page(pg, 1); // release the dirty page so it gets writeback to disk
+	f2fs_put_page(pg, 1); // release the page
 
 
-	f2fs_add_orphan_inode(ino);
+	f2fs_add_orphan_inode(ino); // add orphan inode sync orphan to disk
 	f2fs_alloc_nid_done(sbi, iindex);
 	
 	f2fs_up_write(&(fi->i_sem));

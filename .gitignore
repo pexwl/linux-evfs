@@ -6,9 +6,4 @@ tags
 *.vim
 
 edit*.sh
-test/build/*
-
-install.sh
-build.sh
-sync-test.sh
 
