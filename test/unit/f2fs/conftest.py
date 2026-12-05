@@ -29,10 +29,9 @@ def steps_generator():
         yield
 
     finally:
-        pass
-        # unmount
-        # with as_root():
-        #     unmount(_ENVS_["mnt_pt"])
+        unmount
+        with as_root():
+            unmount(_ENVS_["mnt_pt"])
 
     yield
 

@@ -10,9 +10,9 @@
 
 static long f2fs_evfs_inode_track(struct super_block * sb, struct inode * ino)
 {
-	(void) sb;
-	(void) ino;
-	return 0;
+	struct f2fs_sb_info * sbi = F2FS_SB(sb);
+	struct evfs_tino_tracker * tracker = &(sbi->s_inode_tracker);
+	return evfs_tino_hold(tracker, ino);
 }
 
 // TODO: make the inode pinned, and track the inode by linking it to
@@ -99,11 +99,12 @@ static long __f2fs_evfs_inode_alloc(struct super_block * sb, nid_t iindex, evfs_
 	struct f2fs_nm_info * nm_i = NM_I(sbi);
 	mutex_lock(&(nm_i->build_lock));
 	f2fs_down_read(&(nm_i->nat_tree_lock));
-	volatile unsigned int nat_offset = NAT_BLOCK_OFFSET(iindex);
-	volatile unsigned int nid_offset = iindex - START_NID(iindex);
+	unsigned int nat_offset = NAT_BLOCK_OFFSET(iindex);
+	unsigned int nid_offset = iindex - START_NID(iindex);
 	if (test_bit_le(nat_offset, nm_i->nat_block_bitmap)) {
 		// fast path: nat block is cached
-		volatile unsigned char * volatile dfnidbm = nm_i->free_nid_bitmap[nat_offset];
+		// volatile unsigned char * volatile dfnidbm =
+		//	nm_i->free_nid_bitmap[nat_offset];
 		if (!test_bit_le(nid_offset, nm_i->free_nid_bitmap[nat_offset])) {
 			ret = -EEXIST;
 			goto rlse_nat_cache_lock;

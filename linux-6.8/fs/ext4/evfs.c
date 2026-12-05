@@ -528,9 +528,7 @@ fail_drop:
 
 stop_journal:
 	if ((err = ext4_journal_stop(handle)) < 0) ret = err;
-	if (ret >= 0) {
-		goto out;
-	}
+	if (ret >= 0) goto out;
 
 fail_init:	
 	dquot_drop(ino);

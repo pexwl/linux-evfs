@@ -23,22 +23,22 @@ def test_ialloc_free(fn_st):
     fd = os.open(_ENVS_["mnt_pt"], os.O_RDONLY)
     try:
         fcntl.ioctl(fd, lib.F2FS_EVFS_INO_ALLOC, ino_num)
-        fsfreeze(_ENVS_["mnt_pt"])
-        try:
-            with as_root():
-                run_ss("bdevfbuf.sh", {"TARGET": _LOOP_DEV_})
+        with as_root():
+            fsfreeze(_ENVS_["mnt_pt"])
+            run_ss("bdevfbuf.sh", {"TARGET": _LOOP_DEV_})
+            try:
                 fsck("f2fs", _ENVS_["img_path"], ["--dry-run"])
-                ret2 = fstool("dump.f2fs", _ENVS_["img_path"], ["-i", hdex(ino_num)])
+                ret2 = fstool("dump.f2fs", _ENVS_["img_path"], ["-i", hex(ino_num)])
 
-        finally:
-            fsunfreeze(_ENVS_["mnt_pt"])
+            finally:
+                fsunfreeze(_ENVS_["mnt_pt"])
 
     finally:
         os.close(fd)
 
-    assert f"Node ID {hex(ino_num)} is inode" in ret2
-    next(fn_st)
-
+    assert f"Node ID [{hex(ino_num)}:{ino_num}] is inode" in ret2
+    next(fn_st)         
+                        
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v", "-s"]))
