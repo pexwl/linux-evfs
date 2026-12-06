@@ -4811,8 +4811,7 @@ reset_checkpoint:
 
 #ifdef CONFIG_FS_EVFS
 	evfs_tino_tracker_init(&(sbi->s_inode_tracker));
-	if (evfs_tblk_tracker_init(sb, f2fs_evfs_inode_alloc_gbl,
-    		&(sbi->s_block_tracker)) < 0) {
+	if (evfs_tblk_tracker_init(sb, f2fs_evfs_inode_alloc_gbl) < 0) {
 		f2fs_warn(sbi, "mounting with evfs block tracking failed, evfs functions can fail on this device");	
 	}
 #endif

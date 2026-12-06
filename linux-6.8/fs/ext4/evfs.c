@@ -565,7 +565,7 @@ long ext4_evfs_inode_alloc_gbl(struct super_block * sb)
             continue;
         }
 
-		do {
+		while (1) {
 			// ext4 error, do not touch the reserved block
 			if (i == 0 && (iindex + 1) < EXT4_FIRST_INO(sb)) break;
 
@@ -578,7 +578,7 @@ long ext4_evfs_inode_alloc_gbl(struct super_block * sb)
 			// inode at iindex is allocated
 			brelse(bitmap);
 			return 0;
-		} while(1);
+		}
 		
 		brelse(bitmap);
 	}

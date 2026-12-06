@@ -5611,8 +5611,7 @@ static int __ext4_fill_super(struct fs_context *fc, struct super_block *sb)
 
 #ifdef CONFIG_FS_EVFS
 	evfs_tino_tracker_init(&(sbi->s_inode_tracker));
-	if (evfs_tblk_tracker_init(sb, ext4_evfs_inode_alloc_gbl,
-            &(sbi->s_block_tracker)) < 0) {
+	if (evfs_tblk_tracker_init(sb, ext4_evfs_inode_alloc_gbl) < 0) {
 	    ext4_msg(sb, KERN_WARNING, "mounting with evfs block tracking failed, evfs functions can fail on this device");	
 	}
 #endif

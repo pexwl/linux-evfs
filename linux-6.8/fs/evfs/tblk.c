@@ -2,8 +2,7 @@
 #include <linux/evfs.h>
 #include <linux/hashtable.h>
 
-long evfs_tblk_tracker_init(struct super_block * sb,
-		evfs_inode_alloc_gbl alloc, struct evfs_tblk_tracker * tracker)
+long evfs_tblk_tracker_init(struct super_block * sb, evfs_inode_alloc_gbl alloc)
 {
 	long ret = alloc(sb);
 	return ret;

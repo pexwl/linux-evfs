@@ -104,7 +104,7 @@ struct evfs_tino_tracker
 	struct evfs_ht_bucket tbl[1 << TINO_HTBL_BITS];
 };
 
-long evfs_tblk_tracker_init(struct super_block *, evfs_inode_alloc_gbl, struct evfs_tblk_tracker *);
+long evfs_tblk_tracker_init(struct super_block *, evfs_inode_alloc_gbl);
 void evfs_tblk_tracker_final(struct evfs_tblk_tracker *);
 void evfs_tino_tracker_init(struct evfs_tino_tracker *);
 void evfs_tino_tracker_final(struct evfs_tino_tracker *);
