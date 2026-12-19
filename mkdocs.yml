@@ -1,1 +1,38 @@
 site_name: Linux eVFS Docs
+nav:
+  - Home: index.md
+  - Installation:
+    - eVFS Linux kernel: install/evfs.md
+    - Test Infrastructure: install/test-infra.md
+  - Design:
+    - Test Infrastructure: design/test-infra.md
+    - Temporary Block and Inode Tracking: design/tblk+tino.md
+    - eVFS Interface: design/evfs/index.md
+  - Component Specific Status:
+    - Testing Infrastructure: status/test-infra/index.md
+    - Temporary Block and Inode Tracking: status/tblk+tino.md
+    - eVFS Interface: status/evfs/index.md
+
+
+theme:
+  name: terminal
+
+markdown_extensions:
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      use_pygments: true
+      pygments_lang_class: true
+
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/katex@0/dist/katex.min.js
+  - https://cdn.jsdelivr.net/npm/katex@0/dist/contrib/auto-render.min.js
+  - scripts/katex.js
+
+extra_css:
+  - style/main.css
+  - style/pygments.css
+

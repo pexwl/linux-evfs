@@ -16,7 +16,7 @@ dnf install gcc make git ctags ncurses-devel openssl-devel rsync
 
 ## Building and Installing
 
-1. Download the linux source archive linux-6.8.0 from [kernel.org](kernel.org). Put the source code archive in ~/dev. (You can put it anywhere you like, but we would use this path for this tutorial)
+1. Download the linux source archive linux-6.8.0 from [kernel.org](https://kernel.org). Put the source code archive in `$HOME/dev`. (You can put it anywhere you like, but we would use this path for this tutorial)
 
    ```sh
    cd $HOME/dev
@@ -82,6 +82,29 @@ dnf install gcc make git ctags ncurses-devel openssl-devel rsync
    Before building and running test cases, please reboot and check the latest kernel build and installation is successful.
 
 
+## Some useful tutorials
+
+### Debugging the Kernel
+* [Turning on Kernel Flags](https://www.kernel.org/doc/html/v6.8/dev-tools/kgdb.html)
+* [Debugging with QEMU](https://www.redhat.com/zh-tw/blog/debugging-kernel-qemulibvirt)
+
+### Building the kernel without an VM
+Building linux kernel from source inside an VM can feel sluggish and debugging kernel via KGDB over an SSH session can clutter your view of the source code. Luckily, hypervisors like QEMU can boot a kernel image directly while mounting a disk image that holds the userspace environment. Below are reference guides on settings up this workflow with QEMU.
+
+> - **Caution**: Do not copy and run every command in these tutorials as-is. Some commands may target a different CPU architecture or install unwanted binaries on your machine.
+> - Even when building on a non-Linux host OS, you still must enable EXT4, F2FS and eVFS in the kernel configuration to test it.
+
+* Building the Kernel
+	* Linux: [eVFS Linux Kernel](install/evfs.md)
+	* MacOS: [Buliding-linux-on-macos-natively](https://seiya.me/blog/building-linux-on-macos-natively)
+	* Windows users should run a Linux VM or WSL2
+* Creating a disk image that holds a userspace environment
+	1. Create a disk image with `truncate` and `mkfs.ext4`
+	2. Populate the userspace root filesystem (for example, using [debootstrap](https://wiki.debian.org/Debootstrap) on Debian/Ubuntu, `dnf --installroot` on RedHat-based distros, or a prebuilt/Buildroot rootfs)
+
+* [Booting kernel with QEMU](https://qemu-project.gitlab.io/qemu/system/linuxboot.html)
+
 ## Reference(s)
-- [KernelBuild - Linux Kernel Newbies](https://kernelnewbies.org/KernelBuild)
+* [KernelBuild - Linux Kernel Newbies](https://kernelnewbies.org/KernelBuild)
+
 

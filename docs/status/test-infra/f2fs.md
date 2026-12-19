@@ -1,0 +1,35 @@
+# F2FS Test Cases
+
+- [ ] extent allocation
+	- [ ] one free block
+	- [ ] one used block
+	- [ ] extent with all blocks freed
+	- [ ] extent with at least one blocks used
+- [ ]	extent free
+	- [ ] one free block
+	- [ ] one block used by eVFS
+	- [ ] one block not used by eVFS
+	- [ ] extent with at least one blocks not owned by eVFS
+	- [ ] extent with all blocks owned by eVFS
+- [ ] inode allocation
+	- [x] free
+	- [ ] used
+- [ ] inode free
+	- [ ] free
+	- [ ] used by eVFS
+	- [ ] not used by eVFS
+- [ ] free block iterate
+- [ ] free inode iterate
+- [ ] direntry add 
+- [ ] direntry delete
+- [ ] direntry read
+- [ ] dentry update
+- [ ] dentry iterate
+- [ ] inode map (a.k.a extent swap): use ctime instead of mtime (since mtime can be reverted from userspace; iversion is not available in f2fs)
+	- [ ] swap extents with 1 extent in target
+	- [ ] swap extents that spans 2 inclusive separate extents in target
+	- [ ] swap extents that spans the entire range of 2 separate extents in target
+	- [ ] atomicity with unchanged iversion: swap an extent in a file while verifying if content changes (needs migration)
+	- [ ] atomicity with changed iversion: shoud fail
+	- [ ] concurrency: 2 swappers should be sequentialize
+

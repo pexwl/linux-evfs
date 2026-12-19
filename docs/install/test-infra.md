@@ -23,7 +23,7 @@ dnf install python3 python3-devel python3-pip e2fsprogs f2fs-tools
 1. Create and activate a python virtual environment
 
    ```sh
-   cd ~/dev/evfs/test
+   cd $HOME/dev/evfs/test
    python3 -m venv .venv
    source .venv/bin/activate
    ```
