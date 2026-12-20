@@ -95,7 +95,7 @@ Building linux kernel from source inside an VM can feel sluggish and debugging k
 > - Even when building on a non-Linux host OS, you still must enable EXT4, F2FS and eVFS in the kernel configuration to test it.
 
 * Building the Kernel
-	* Linux: [eVFS Linux Kernel](install/evfs.md)
+	* Linux: [eVFS Linux Kernel](evfs.md)
 	* MacOS: [Buliding-linux-on-macos-natively](https://seiya.me/blog/building-linux-on-macos-natively)
 	* Windows users should run a Linux VM or WSL2
 * Creating a disk image that holds a userspace environment

@@ -85,7 +85,7 @@ Release every entry in the inode tracking structure at unmount
 
 ### Limitation and planned change
 
-The table never resizes, but the number of live temporary inodes has no upper bound. Average chain length is n / 2^`TINO_HTBL_BITS` for $n$ tracked inodes, so under a workload that creates many temporary inodes, lookups and removals degrade from O(1) toward O(n), and each bucket lock is held for longer.
+The table never resizes, but the number of live temporary inodes has no upper bound. Average chain length is *N / 2^`TINO_HTBL_BITS`* for *N* tracked inodes, so under a workload that creates many temporary inodes, lookups and removals degrade from O(1) toward O(n), and each bucket lock is held for longer.
 
 We therefore plan to move to the kernel's resizable hash table, `<linux/rhashtable.h>`. It grows and shrinks automatically with the number of entries, which keeps chains short at any load. It also supplies its own concurrency control (lock-free lookups under RCU and per-bucket locking for updates), so our separate lock array would be removed.
 
@@ -97,6 +97,9 @@ source code:
 
 - `fs/evfs/tblk.c`: helper functions that initialize, finalize the global inode. The actual track and untrack functions are implemented in file-system specific eVFS files because each file-system link blocks to an inode differently. 
 - `include/linux/evfs.c`: structure definition for the temporary block tracking structure. 
+
+
+> eVFS block tracking mechanism are FS-dependent. For example, EXT4's implementation utilizes its extent tree helpers and F2FS implementation uses direct indexing for logical block addresses.
 
 ### Data structure
 
@@ -114,13 +117,13 @@ struct evfs_tblk_tracker {
   block, direct node blocks, and indirect and double-indirect node blocks).
   One allocation of $N$ blocks occupies $N$ consecutive slots.
 
-An allocation is passed between eVFS and the file system as a descriptor:
+An allocation is passed between eVFS and the file system as a descriptor called a virtual extent:
 
 ```c
 struct evfs_ext {
-    unsigned long long lblk;   /* logical start in the global inode */
-    unsigned long long pblk;   /* physical start */
-    unsigned long long len;    /* length in blocks */
+    unsigned long long phy;
+    unsigned long long log;
+    unsigned long long len;
 };
 ```
 
@@ -129,7 +132,7 @@ The descriptor is only an argument; it is not stored after the call returns. If 
 ### Implementation
 
 ```c
-int FS_evfs_ext_track(struct evfs_tblk_tracker * tracker, struct evfs_ext * ext)
+int evfs_ext_track(struct evfs_tblk_tracker * tracker, struct evfs_ext * ext)
 ```
 Maps specified range into the global inode, and writes the chosen logical start to `ext->lblk`.
 
@@ -140,16 +143,7 @@ If a physical address in the extent is already tracked, blocks will not be mappe
 ---
 
 ```c
-int FS_evfs_ext_list(struct evfs_tblk_tracker * tracker, struct evfs_ext * ext, unsigned long len)
-```
-[DEBUG-ONLY] list all the extents that are mapped to the global inode.
-
-Writes at most len entries into the ext array which will be copied to user-space. If user-space didn't allocate enough memory to store sufficient entries, returns `-EFAULT`.
-
----
-
-```c
-int FS_evfs_ext_untrack(struct evfs_tblk_tracker * tracker, struct evfs_ext * ext)
+int evfs_ext_untrack(struct evfs_tblk_tracker * tracker, struct evfs_ext * ext)
 ```
 Remove a mapped range from the global inode, and writes the removed physical block extent start address to `ext->pblk`.
 
@@ -158,9 +152,13 @@ if the range is not mapped, returns `-ENOENT`.
 ---
 
 ```c
-void evfs_tblk_tracker_init(struct evfs_tblk_tracker * tracker)
+typedef long (* evfs_inode_alloc_gbl)(struct super_block *);
 ```
-Allocate the global inode and holds it to the tracker on mount.
+
+```c
+void evfs_tblk_tracker_init(struct superblock * sb, evfs_inode_alloc_gbl)
+```
+Allocate the global inode via `evfs_inode_alloc_gbl` and holds it to the tracker on mount.
 
 if fails, the tracker inode will be a `NULL` pointer, Subsequent eVFS block operations will not be allowed.
 
@@ -170,8 +168,6 @@ if fails, the tracker inode will be a `NULL` pointer, Subsequent eVFS block oper
 void evfs_tblk_tracker_final(struct evfs_tblk_tracker * tracker)
 ```
 Release the global inode.
-
-\* functions beginning with `FS` utilizes its own file system mechanism to add/list/remove blocks from the global inode. For example, EXT4's implementation utilizes its extent tree helpers and F2FS implementation uses direct indexing for logical block addresses.
 
 ### Lifecycle
 

@@ -1,4 +1,4 @@
-# Generic eVFS Implementation
+# Filesystem-independent eVFS Implementation
 
 - [x] <s>read inode: use stat to read inode metadata</s>
 

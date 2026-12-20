@@ -1,6 +1,6 @@
 # Welcome
 
-Welcome to the linux-evfs docs!
+Welcome to the Linux eVFS docs!
 
 ## Start here
 
@@ -10,10 +10,7 @@ Welcome to the linux-evfs docs!
 * Design
 	* [Test Infrastructure](design/test-infra.md)
 	* [Temporary Block and Inode Tracking](design/tblk+tino.md)
-	* [eVFS Interface](design/evfs/index.md)
-		* [EXT4 eVFS](design/evfs/ext4.md)
-		* [F2FS eVFS](design/evfs/f2fs.md)
-		* [Generic eVFS](design/evfs/generic.md)
+	* [eVFS Interface](design/evfs.md)
 * Component Specific Status
 	* [Testing Infrastructure](status/test-infra/index.md)
 		* [helpers](status/test-infra/helpers.md)

@@ -7,7 +7,7 @@ nav:
   - Design:
     - Test Infrastructure: design/test-infra.md
     - Temporary Block and Inode Tracking: design/tblk+tino.md
-    - eVFS Interface: design/evfs/index.md
+    - eVFS Interface: design/evfs.md
   - Component Specific Status:
     - Testing Infrastructure: status/test-infra/index.md
     - Temporary Block and Inode Tracking: status/tblk+tino.md
