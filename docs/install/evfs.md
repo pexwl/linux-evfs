@@ -99,9 +99,8 @@ Building linux kernel from source inside an VM can feel sluggish and debugging k
 	* MacOS: [Buliding-linux-on-macos-natively](https://seiya.me/blog/building-linux-on-macos-natively)
 	* Windows users should run a Linux VM or WSL2
 * Creating a disk image that holds a userspace environment
-	1. Create a disk image with `truncate` and `mkfs.ext4`
-	2. Populate the userspace root filesystem (for example, using [debootstrap](https://wiki.debian.org/Debootstrap) on Debian/Ubuntu, `dnf --installroot` on RedHat-based distros, or a prebuilt/Buildroot rootfs)
-
+    1. Create a disk image with `truncate` and `mkfs.ext4`
+    2. Populate the userspace root filesystem (for example, using [debootstrap](https://wiki.debian.org/Debootstrap) on Debian/Ubuntu, `dnf --installroot` on RedHat-based distros, or a prebuilt/Buildroot rootfs)
 * [Booting kernel with QEMU](https://qemu-project.gitlab.io/qemu/system/linuxboot.html)
 
 ## Reference(s)

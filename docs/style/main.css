@@ -16,7 +16,13 @@
 @media only screen and (min-width: 70em) {
     .terminal-mkdocs-main-grid {
         grid-template-columns: 1fr 3fr;
+		align-items: start;
     }
+
+	#terminal-mkdocs-side-panel {
+		position: sticky;
+		top: 1.5em;
+	}
 }
 
 .terminal-mkdocs-main-grid {
@@ -29,5 +35,17 @@
 
 nav li a > font {
 	display: none;
+}
+
+li>ol>li {
+	padding-left: calc(var(--global-space) * 3);
+}
+
+ol li::before {
+	content: "";
+}
+
+ol li::after {
+	content: counter(item) "."
 }
 

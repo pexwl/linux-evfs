@@ -1,7 +1,7 @@
 # eVFS Interface
 
 > - IOCTL parameters such as `struct super_block * sb` and `struct inode * ino` are omitted for brevity, but may be referenced in implementation using `...`
-> - The `args` parameter is of type `struct <function>_args *` for brevity unless a different type is specified.
+> - The `args` parameter is of type `struct <function>_args *` unless a different type is specified.
 > - <font color="forestgreen">**D**</font>: A filesystem-dependent eVFS implementation accepts the same parameters as noted
 > unless the feature is not available in the file system (for example, iversion
 > in F2FS)
