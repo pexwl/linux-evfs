@@ -26,14 +26,14 @@ The helpers in `<linux/hashtable.h>` provide no synchronization, so we create ou
 struct evfs_ht_bucket {
     spinlock_t lock;
     struct hlist_head head;
-} ____cacheline_aligned_in_smp;
+};
 ```
 
 We chose per-bucket locks over a single table-wide lock because operations on different temporary inodes are independent. With one lock, every create and
 free would serialize; with per-bucket locks, two operations contend only when
 their keys hash to the same bucket.
 
-Each bucket is aligned to a cache line on SMP builds. Without this, several buckets would share one line, and a CPU taking one bucket's lock would invalidate that line for CPUs working on neighbouring buckets (false sharing), reintroducing contention between operations that are logically independent. 
+<!--Each bucket is aligned to a cache line on SMP builds. Without this, several buckets would share one line, and a CPU taking one bucket's lock would invalidate that line for CPUs working on neighbouring buckets (false sharing), reintroducing contention between operations that are logically independent.-->
 
 The overall tracker structure is defined as:
 
@@ -83,13 +83,13 @@ void evfs_tino_tracker_final(struct evfs_tino_tracker * tracker)
 Release every entry in the inode tracking structure at unmount
 
 
-### Limitation and planned change
+### Limitation
 
 The table never resizes, but the number of live temporary inodes has no upper bound. Average chain length is *N / 2^`TINO_HTBL_BITS`* for *N* tracked inodes, so under a workload that creates many temporary inodes, lookups and removals degrade from O(1) toward O(n), and each bucket lock is held for longer.
 
-We therefore plan to move to the kernel's resizable hash table, `<linux/rhashtable.h>`. It grows and shrinks automatically with the number of entries, which keeps chains short at any load. It also supplies its own concurrency control (lock-free lookups under RCU and per-bucket locking for updates), so our separate lock array would be removed.
+<!--We therefore plan to move to the kernel's resizable hash table, `<linux/rhashtable.h>`. It grows and shrinks automatically with the number of entries, which keeps chains short at any load. It also supplies its own concurrency control (lock-free lookups under RCU and per-bucket locking for updates), so our separate lock array would be removed.
 
-Because the table is hidden behind the interface above, the change is confined to the implementation of those four functions and to the embedded node type (`hlist_node` becomes `rhash_head`). The one behavioural change is that lookups would run under RCU, so a tracked inode's memory must be freed after an RCU grace period, not immediately.
+Because the table is hidden behind the interface above, the change is confined to the implementation of those four functions and to the embedded node type (`hlist_node` becomes `rhash_head`). The one behavioural change is that lookups would run under RCU, so a tracked inode's memory must be freed after an RCU grace period.-->
 
 ## Tracking Blocks
 
@@ -181,5 +181,5 @@ Release the global inode.
 
 The global inode can only map as many blocks as the file system allows for a single file. This cap differs by file system: $2^{32}$ blocks on ext4 (16 TiB on 4KB blocks) and about 1 billion blocks on F2FS (3.94 TiB). A pass that stages more than this at once must spread the blocks across multiple temporary inodes or work in batches.
 
-Running `extent-swap` concurrently on disjoint ranges and targets will also serialize. This is expected to be neglibible, since swaps are metadata-only and device throughput dominates. On devices that benefit from concurrent write streams, multiple global inode inode removes the restriction.
+Running `evfs_extent_swap` concurrently on disjoint ranges and targets will also serialize. This is expected to be neglibible, since swaps are metadata-only and device throughput dominates. On devices that benefit from concurrent write streams, multiple global inode inode removes the restriction.
 

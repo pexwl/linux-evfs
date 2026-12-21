@@ -27,9 +27,9 @@
 - [ ] <font color="red">**M**</font> direntry read
 - [ ] dentry update
 - [ ] dentry iterate
-- [x] iversion: verify change condition (for optimistic concurrency control in inode map)
+- [x] iversion: verify change condition (for optimistic concurrency control in extent swap)
 	- [x] mtime changed && iversion is queried => iversion changed
-- [ ] inode map (a.k.a extent swap)
+- [ ] extent swap
 	- [ ] swap extents with 1 extent in target
 	- [ ] <font color="red">**M**</font> swap extents that spans 2 inclusive separate extents in target
 	- [ ] swap extents that spans the entire range of 2 separate extents in target

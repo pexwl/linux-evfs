@@ -1,4 +1,5 @@
 site_name: Linux eVFS Docs
+site_url: https://pexwl.github.io/linux-evfs/
 nav:
   - Home: index.md
   - Installation:
@@ -16,6 +17,7 @@ nav:
 
 theme:
   name: terminal
+  palette: sans
 
 markdown_extensions:
   - pymdownx.arithmatex:

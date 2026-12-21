@@ -25,7 +25,7 @@
 - [ ] direntry read
 - [ ] dentry update
 - [ ] dentry iterate
-- [ ] inode map (a.k.a extent swap): use ctime instead of mtime (since mtime can be reverted from userspace; iversion is not available in f2fs)
+- [ ] extent swap: use ctime instead of mtime (since mtime can be set in userspace; iversion is not available in f2fs)
 	- [ ] swap extents with 1 extent in target
 	- [ ] swap extents that spans 2 inclusive separate extents in target
 	- [ ] swap extents that spans the entire range of 2 separate extents in target
