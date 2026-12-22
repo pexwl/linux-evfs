@@ -1,7 +1,7 @@
 # eVFS Interface
 
+> - This page assumes the knowledge of virtual extent, temporary block and inode tracking structures as well as global inode, which are introduced in [Design -> Temporary Block and Inode Tracking](tblk+tino.md)
 > - `ioctl` parameters such as `struct super_block * sb` and `struct inode * ino` are omitted for brevity, but may be referenced in implementation using `...`
-> - The `args` parameter is of type `struct <function>_args *` unless a different type is specified.
 
 ---
 
@@ -10,27 +10,24 @@
 ```c
 struct evfs_ext_alloc_args {
     struct {
-        unsigned long long phy;
-        unsigned long long len;
+        struct evfs_ext vext;
     } in;
-    struct {
-        unsigned long long log;
-    } out;
+    struct {} out;
 }
 ```
 
 ```c
-long evfs_extent_alloc(..., args)
+long evfs_extent_alloc(..., struct evfs_ext_alloc_args * args)
 ```
-Allocate the specified physical address range `[phy, phy + len - 1]`.
+Allocate the specified physical address range `[vext.phy, vext.phy + vext.len - 1]`.
 
-A successful call to this function returns 0, and `log` will be set to the logical block start address mapped to the physical block address start.
+If allocation is successful, it will map the specified physical block range to logical range, and return 0. 
 
 If global inode fails to be initialized (i.e. its value is `NULL`), this operation fails with `-EFAULT`.
 
-If a physical block is already marked as used, this operation fails with `-EEXIST`.
+If a logical block is already used by global inode, this operation fails with `-EINVAL`.
 
-If allocation is successful, it will map the allocated physical block with a possible logical address range. Mapping may fail if the all logical addresses in gloabl inode are used.
+If a physical block is already marked as used, this operation fails with `-EEXIST`.
 
 If a journal operation or any help function fails, its error will be passed on.
 
@@ -51,7 +48,7 @@ struct evfs_ext_free_args {
 ```
 
 ```c
-long evfs_extent_free(..., struct evfs_ext * ext)
+long evfs_extent_free(..., struct evfs_ext_free_args * args)
 ```
 Free the specified physical address range mapped by `[log, log + len - 1]`.
 
@@ -74,12 +71,12 @@ struct evfs_ext_list_args {
 	struct {
 		struct evfs_ext * vexts;
     } out;
-};
+}
 ```
 
 ```c
 
-long evfs_ext_list(..., args)
+long evfs_ext_list(..., struct evfs_ext_list_args * args)
 ```
 
 List at most `max_num_exts` of virtual extents stored at the inode `ino_num`.
@@ -105,7 +102,7 @@ struct evfs_ext_swap_args {
 ```
 
 ```c
-int evfs_extent_swap(..., args)
+int evfs_extent_swap(..., struct evfs_ext_swap_args * args)
 ```
 Swap the physical block address range mapped by `dst` and `len` of the target inode with that mapped by `src` and `len` of the global inode.
 
@@ -113,7 +110,7 @@ A successful call to this function returns 0.
 
 If the logical range is not used by the global inode, this operation fails with `-EEXIST`.
 
-If `gen != gen`, the inode's data is changed, and the operation fails with `-EAGAIN`. EXT4 implementation uses `iversion` and F2FS implementation uses `mtime`.
+If `gen != gen`, the inode's data is changed, and the operation fails with `-EAGAIN`. EXT4 implementation uses `iversion` and F2FS implementation uses `ctime`.
 
 It will use `evfs_ext_untrack` to remove the blocks from the global inode before swapping the physical address into the target inode, and use `evfs_ext_track` to insert the blocks with which the swap replaces, to the global inode.
 
@@ -132,7 +129,7 @@ struct evfs_fsp_iter_args {
 		unsigned long long block;	
 		unsigned long long len;	
 	} out;
-};
+}
 ```
 
 ```c
@@ -141,11 +138,9 @@ long evfs_fspace_iter(..., struct evfs_fsp_iter_args * args)
 
 Find the first contiguous free phyiscal blocks starting at `start` inclusive.
 
-The function always return a 0.
+A call to this function always returns a 0. When free physical blocks exist at or after `start`, it sets `block` and `len` to the first physical extent `[block, block + length - 1]` found.
 
-A successful call to this function sets `block` and `len` representing the physical extent `[block, block + length - 1]` found.
-
-If none is found, `block` and `len` are both set to 0.
+If no free physical blocks exist, `block` and `len` are both set to 0.
 
 ---
 
@@ -189,16 +184,19 @@ struct evfs_inode_iter_args {
 		unsigned long start;	
 	} in;
 	struct {
-		unsigned long inode;	
+		unsigned long ino_num;	
 	} out;
-};
+}
 ```
 
 ```c
-long evfs_inode_iter(..., args)
+long evfs_inode_iter(..., struct evfs_inode_iter_args * args)
 ```
 Find a used inode starting at `start` inclusive.
-<!--TODO: behaviour description + return value (error or 0) -->
+
+A call to this function always returns a 0. When a used inode exist at or after `start`, it sets `ino_num` to the inode number of the first inode found.
+
+If no inode are used at or after `start`, `ino_num` is set to 0.
 
 ---
 
@@ -212,12 +210,12 @@ struct evfs_de_add_args {
         char * name;
 	} in;
 	struct {} out;
-};
+}
 ```
 
 ```c
 
-long evfs_dentry_add(..., args)
+long evfs_dentry_add(..., struct evfs_de_add_args * args)
 ```
 
 Add a directory entry pointing to `child_ino_num` into a directory inode with `parent_ino_num`.
@@ -231,15 +229,16 @@ Add a directory entry pointing to `child_ino_num` into a directory inode with `p
 struct evfs_de_del_args {
 	struct {
 		unsigned long dir_ino_num;
+        unsigned long name_len;
         char * name;
 	} in;
 	struct {} out;
-};
+}
 ```
 
 ```c
 
-long evfs_dentry_del(..., args)
+long evfs_dentry_del(..., struct evfs_de_del_args * args)
 ```
 
 Delete a directory entry with `name` from the directory inode specified by `dir_ino_num`.
@@ -254,15 +253,15 @@ struct evfs_de_update_args {
 	struct {
 		unsigned long dir_ino_num;
         unsigned int target_dir_index;
-        unsgiend long new_ino_num;
+        unsigned long new_ino_num;
 	} in;
 	struct {} out;
-};
+}
 ```
 
 ```c
 
-long evfs_dentry_update(..., args)
+long evfs_dentry_update(..., struct evfs_de_update_args * args)
 ```
 
 Update the directory entry `target_dir_index` of the directory inode `dir_ino_num` to point to the new inode `new_ino_num`.
@@ -284,11 +283,11 @@ struct evfs_de_read_args {
         unsigned long name_len;
         char * name;
     } out;
-};
+}
 ```
 
 ```c
-long evfs_dentry_read(..., args)
+long evfs_dentry_read(..., struct evfs_de_read_args * args)
 ```
 
 Read the directory entry `target_dir_index` of the directory inode `dir_ino_num` and copy `ino_num`, `file_type`, `name_len` and `name` to the `out` struct.

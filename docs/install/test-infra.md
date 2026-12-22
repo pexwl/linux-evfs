@@ -21,7 +21,6 @@ dnf install python3 python3-devel python3-pip e2fsprogs f2fs-tools
 > and the kernel was installed and running currently.
 
 1. Create and activate a python virtual environment
-
    ```sh
    cd $HOME/dev/evfs/test
    python3 -m venv .venv
@@ -29,25 +28,20 @@ dnf install python3 python3-devel python3-pip e2fsprogs f2fs-tools
    ```
 
 2. Install test dependencies
-
    ```sh
    python3 -m pip install -r requirements.txt
    ```
 
 3. Build the test cases
-
    ```sh
    python3 -m pip install -e .
    ```
 
 4. Run a test case. In this example we test a block allocation in ext4
-
    ```sh
    python3 unit/ext4/balloc.py
    ```
-
    Alternatively, you can use pytest
-
    ```sh
    pytest unit/ext4/balloc.py -v -s
    ```

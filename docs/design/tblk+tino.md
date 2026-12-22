@@ -2,7 +2,7 @@
 
 ## Rationale
 
-During eVFS **inode** allocation, the inode is grabbed by the kernel itself with `i_ncount == 1`. The new inode is not linked to any directory entry, hence its `i_nlink == 0`. To avoid a link count consistency issue and to maintain the idea that eVFS inode should be temporary, eVFS mimics a temporary inode by adding the inode to the orphan list and making it linkable.
+During eVFS **inode** allocation, the inode is grabbed by the kernel itself with `i_count == 1`. The new inode is not linked to any directory entry, hence its `i_nlink == 0`. To avoid a link count consistency issue and to maintain the idea that eVFS inode should be temporary, eVFS mimics a temporary inode by adding the inode to the orphan list and making it linkable.
 
 When the device is unmounted, VFS expects the orphan inode list to be empty. To comply with it, eVFS needs its own tracking of allocated inodes so it can free them before unmounting.
 
@@ -132,9 +132,9 @@ The descriptor is only an argument; it is not stored after the call returns. If 
 ### Implementation
 
 ```c
-int evfs_ext_track(struct evfs_tblk_tracker * tracker, struct evfs_ext * ext)
+int evfs_ext_track(struct evfs_tblk_tracker * tracker, struct evfs_ext * vext)
 ```
-Maps specified range into the global inode, and writes the chosen logical start to `ext->lblk`.
+Maps specified range into the global inode, and writes the chosen logical start to `vext->log`.
 
 Finds a possible logical range in the global inode to map the physical blocks. If logical addresses of the global inode is used up, this operation will fail with `-ENOSPC`.
 
@@ -143,9 +143,9 @@ If a physical address in the extent is already tracked, blocks will not be mappe
 ---
 
 ```c
-int evfs_ext_untrack(struct evfs_tblk_tracker * tracker, struct evfs_ext * ext)
+int evfs_ext_untrack(struct evfs_tblk_tracker * tracker, struct evfs_ext * vext)
 ```
-Remove a mapped range from the global inode, and writes the removed physical block extent start address to `ext->pblk`.
+Remove a mapped range from the global inode, and writes the removed physical block extent start address to `vext->phy`.
 
 if the range is not mapped, returns `-ENOENT`.
 

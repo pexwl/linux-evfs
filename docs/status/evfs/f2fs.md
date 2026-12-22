@@ -14,7 +14,7 @@
 - [ ] dentry update `f2fs_evfs_dentry_update`: atomically swap an inode with the specified inode
 - [ ] dentry iterate `f2fs_evfs_dentry_iterate`
 - [ ] extent read `f2fs_evfs_extent_read`: list all the extents of an inode
-- [ ] extent swap `f2fs_evfs_extent_map`
+- [ ] extent swap `f2fs_evfs_extent_swap`
 	- [ ] swap extent given by user
 	- [ ] grab blocks from global inode instead of from any used blocks
 	- [ ] store blocks back the global inode

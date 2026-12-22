@@ -24,13 +24,10 @@
         - [x] ext4
         - [x] f2fs
 - [x] finalization: release the global inode at unmount
-- [ ] (DEBUG ONLY) list all extents in the global inode
-    - [ ] ext4
-    - [ ] f2fs
 - [ ] track an extent: add ext4 extent to global inode
     - [ ] ext4
     - [ ] f2fs
-- [ ] untrack an extent: remove ext4 extent to global inode
+- [ ] untrack an extent: remove ext4 extent from global inode
     - [ ] ext4
     - [ ] f2fs
 

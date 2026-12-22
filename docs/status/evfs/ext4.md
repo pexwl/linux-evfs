@@ -17,7 +17,7 @@
 - [x] dentry read `ext4_evfs_dentry_read`: list all the directory entries of a directory inode
 - [ ] dentry iterate `ext4_evfs_dentry_iterate`
 - [x] extent read `ext4_evfs_extent_read`: list all the extents of an inode
-- [ ] extent swap `ext4_evfs_extent_map`
+- [ ] extent swap `ext4_evfs_extent_swap`
 	- [x] swap extent given by user (needs migration to using the global inode)
 	- [ ] grab blocks from global inode instead of from any used blocks
 	- [ ] store blocks back in the global inode

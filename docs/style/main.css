@@ -1,5 +1,13 @@
-.container {
+:root {
+	--h1-font-sz: 24px;
+	--h2-font-sz: 21px;
+	--h3-font-sz: 20px;
+	--h4-font-sz: 18px;
+	--h5-font-sz: 16px;
+	--h6-font-sz: 15px;
+	--global-font-size: 14px;
 	--page-width: 1200px;
+	--code-font-sz: 13px;
 }
 
 .task-list-control {
@@ -11,18 +19,6 @@
 .task-list-control input[type="checkbox"] {
   accent-color: currentColor;
   transform: translateY(0.1em);
-}
-
-@media only screen and (min-width: 70em) {
-    .terminal-mkdocs-main-grid {
-        grid-template-columns: 1fr 3fr;
-		align-items: start;
-    }
-
-	#terminal-mkdocs-side-panel {
-		position: sticky;
-		top: 1.5em;
-	}
 }
 
 .terminal-mkdocs-main-grid {
@@ -47,5 +43,51 @@ ol li::before {
 
 ol li::after {
 	content: counter(item) "."
+}
+
+blockquote > ul,
+blockquote > ol{
+	margin: 0;
+}
+
+.terminal h1 {
+	font-size: var(--h1-font-sz);
+}
+
+.terminal h2 {
+	font-size: var(--h2-font-sz);
+}
+
+.terminal h3 {
+	font-size: var(--h3-font-sz);
+}
+
+.terminal h4 {
+	font-size: var(--h4-font-sz);
+}
+
+.terminal h5 {
+	font-size: var(--h5-font-sz);
+}
+
+.terminal h6 {
+	font-size: var(--h6-font-sz);
+}
+
+.terminal pre code {
+	background-color: #ffffff00;
+	font-size: var(--code-font-sz);
+}
+
+@media only screen and (min-width: 70em) {
+    .terminal-mkdocs-main-grid {
+        grid-template-columns: 1fr 3fr;
+		align-items: start;
+    }
+
+	#terminal-mkdocs-side-panel {
+		position: sticky;
+		top: 1.5em;
+	}
 }
 
