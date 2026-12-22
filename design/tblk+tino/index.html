@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="generator" content="mkdocs-1.6.1, mkdocs-terminal-4.8.0">
+     
+     
+    
+    <link rel="canonical" href="https://pexwl.github.io/linux-evfs/design/tblk%2Btino/"><link rel="icon" type="image/png" sizes="192x192" href="../../img/android-chrome-192x192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="../../img/android-chrome-512x512.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="../../img/apple-touch-icon.png" />
+<link rel="shortcut icon" type="image/png" sizes="48x48" href="../../img/favicon.ico" />
+<link rel="icon" type="image/png" sizes="16x16" href="../../img/favicon-16x16.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32x32.png" />
+
+
+    
+ 
+<title>Temporary Block and Inode Tracking - Linux eVFS Docs</title>
+
+
+<link href="../../css/fontawesome/css/fontawesome.min.css" rel="stylesheet">
+<link href="../../css/fontawesome/css/solid.min.css" rel="stylesheet">
+<link href="../../css/normalize.css" rel="stylesheet">
+<link href="../../css/terminal.css" rel="stylesheet">
+<link href="../../css/theme.css" rel="stylesheet">
+<link href="../../css/theme.tile_grid.css" rel="stylesheet">
+<link href="../../css/theme.footer.css" rel="stylesheet">
+<!-- sans color palette -->
+<link href="../../css/palettes/sans.css" rel="stylesheet">
+
+<!-- page layout -->
+<style>
+/* initially set page layout to a one column grid */
+.terminal-mkdocs-main-grid {
+    display: grid;
+    grid-column-gap: 1.4em;
+    grid-template-columns: auto;
+    grid-template-rows: auto;
+}
+
+/*  
+*   when side navigation is not hidden, use a two column grid.  
+*   if the screen is too narrow, fall back to the initial one column grid layout.
+*   in this case the main content will be placed under the navigation panel. 
+*/
+@media only screen and (min-width: 70em) {
+    .terminal-mkdocs-main-grid {
+        grid-template-columns: 4fr 9fr;
+    }
+}</style>
+
+
+
+    
+    <link href="../../style/main.css" rel="stylesheet"> 
+    <link href="../../style/pygments.css" rel="stylesheet">  
+    
+    
+
+    
+    <!-- search css support -->
+<link href="../../css/search/bootstrap-modal.css" rel="stylesheet">
+<!-- search scripts -->
+<script>
+    var base_url = "../..",
+    shortcuts = "{}";
+</script>
+<script src="../../js/jquery/jquery-1.10.1.min.js" defer></script>
+<script src="../../js/bootstrap/bootstrap.min.js" defer></script>
+<script src="../../js/mkdocs/base.js" defer></script>
+    
+    
+    
+    
+    <script src="https://cdn.jsdelivr.net/npm/katex@0/dist/katex.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/katex@0/dist/contrib/auto-render.min.js"></script>
+    
+    <script src="../../scripts/katex.js"></script>
+    
+    <script src="../../search/main.js"></script>
+    
+
+    
+</head>
+
+<body class="terminal"><div class="container">
+    <div class="terminal-nav">
+        <header class="terminal-logo">
+            <div id="mkdocs-terminal-site-name" class="logo terminal-prompt"><a href="https://pexwl.github.io/linux-evfs/" class="no-style">Linux eVFS Docs</a></div>
+        </header>
+        
+        <nav class="terminal-menu">
+            
+            <ul vocab="https://schema.org/" typeof="BreadcrumbList">
+                
+                
+                <li property="itemListElement" typeof="ListItem">
+                    <a href="../.." class="menu-item " property="item" typeof="WebPage">
+                        <span property="name">Home</span>
+                    </a>
+                    <meta property="position" content="0">
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                    
+                    
+
+
+<li property="itemListElement" typeof="ListItem">
+    <a href="#" class="menu-item" data-toggle="modal" data-target="#mkdocs_search_modal" property="item" typeof="SearchAction">
+        <i aria-hidden="true" class="fa fa-search"></i> <span property="name">Search</span>
+    </a>
+    <meta property="position" content="1">
+</li>
+                    
+            </ul>
+            
+        </nav>
+    </div>
+</div>
+        
+    <div class="container">
+        <div class="terminal-mkdocs-main-grid"><aside id="terminal-mkdocs-side-panel"><nav>
+    <ul class="terminal-mkdocs-side-nav-items">
+        
+          <li class="terminal-mkdocs-side-nav-li">
+    
+    
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../..">Home</a>
+        
+    
+    
+    
+       </li>
+        
+          <li class="terminal-mkdocs-side-nav-li">
+    
+        
+        
+        
+            
+    
+        
+        
+            
+            
+            <span class="
+        
+    terminal-mkdocs-side-nav-item terminal-mkdocs-side-nav-section-no-index">Installation</span>
+        
+    
+    
+        
+        
+            <ul class="terminal-mkdocs-side-nav-li-ul">
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../../install/evfs/">eVFS Linux kernel</a>
+        
+    
+    </li>
+            
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../../install/test-infra/">Test Infrastructure</a>
+        
+    
+    </li>
+            
+            
+    </ul>
+        
+    
+       </li>
+        
+          <li class="terminal-mkdocs-side-nav-li">
+    
+        
+        
+        
+            
+    
+        
+        <span class="
+        
+    terminal-mkdocs-side-nav-item--active terminal-mkdocs-side-nav-section-no-index">Design</span>
+    
+    
+        
+        
+            <ul class="terminal-mkdocs-side-nav-li-ul">
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../test-infra/">Test Infrastructure</a>
+        
+    
+    </li>
+            
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        <span class="terminal-mkdocs-side-nav-item--active">Temporary Block and Inode Tracking</span>
+    
+    </li>
+            
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../evfs/">eVFS Interface</a>
+        
+    
+    </li>
+            
+            
+    </ul>
+        
+    
+       </li>
+        
+          <li class="terminal-mkdocs-side-nav-li">
+    
+        
+        
+        
+            
+    
+        
+        
+            
+            
+            <span class="
+        
+    terminal-mkdocs-side-nav-item terminal-mkdocs-side-nav-section-no-index">Component Specific Status</span>
+        
+    
+    
+        
+        
+            <ul class="terminal-mkdocs-side-nav-li-ul">
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../../status/test-infra/">Testing Infrastructure</a>
+        
+    
+    </li>
+            
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../../status/tblk%2Btino/">Temporary Block and Inode Tracking</a>
+        
+    
+    </li>
+            
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../../status/evfs/">eVFS Interface</a>
+        
+    
+    </li>
+            
+            
+    </ul>
+        
+    
+       </li>
+        
+    </ul>
+</nav><hr>
+<nav>
+    <ul>
+        <li><a href="#temporary-block-and-inode-tracking">Temporary Block and Inode Tracking</a></li>
+        <li><a href="#rationale">Rationale</a></li><li><a href="#tracking-inodes">Tracking Inodes</a></li><li><a href="#tracking-blocks">Tracking Blocks</a></li>
+    </ul>
+</nav>
+</aside>
+            <main id="terminal-mkdocs-main-content">
+<section id="mkdocs-terminal-content">
+    <h1 id="temporary-block-and-inode-tracking">Temporary Block and Inode Tracking</h1>
+<h2 id="rationale">Rationale</h2>
+<p>During eVFS <strong>inode</strong> allocation, the inode is grabbed by the kernel itself with <code>i_count == 1</code>. The new inode is not linked to any directory entry, hence its <code>i_nlink == 0</code>. To avoid a link count consistency issue and to maintain the idea that eVFS inode should be temporary, eVFS mimics a temporary inode by adding the inode to the orphan list and making it linkable.</p>
+<p>When the device is unmounted, VFS expects the orphan inode list to be empty. To comply with it, eVFS needs its own tracking of allocated inodes so it can free them before unmounting.</p>
+<p>eVFS <strong>block</strong> allocation also needs similar mechanism to avoid a leaked block consistency issue. But VFS does not offer any 'orphaned block' mechanism. To resolve this, eVFS creates an orphaned inode during mount to allow it to link to any block eVFS creates. In the later part of this document, we will refer to it as the <strong>global inode</strong>. The global inode is the single source of truth that maps eVFS allocated blocks, and the state is journaled and recovered by the file system like any other inode.</p>
+<h2 id="tracking-inodes">Tracking Inodes</h2>
+<p>source code:</p>
+<ul>
+<li><code>fs/evfs/tino.c</code>: helpers that initialize, finalize, track and untrack eVFS inodes.</li>
+<li><code>include/linux/evfs.c</code>: structure definition for the temporary inode tracking structure.</li>
+</ul>
+<h3 id="data-structure">Data Structure</h3>
+<p>The orphan table is a fixed-size chained hash table built on the kernel's
+<code>&lt;linux/hashtable.h&gt;</code> helpers. It has <code>2^TINO_HTBL_BITS</code> buckets, and each entry is keyed by inode number. Each tracked inode embeds an <code>hlist_node</code> in <code>struct inode</code>, so tracking an inode requires no additional allocation. An operation hashes its key to a bucket, takes that bucket's lock, and then modifies or walks only that chain. Insertion is O(1); lookup and removal are O(1) on average while the number of entries stays close to the number of buckets.</p>
+<p>The helpers in <code>&lt;linux/hashtable.h&gt;</code> provide no synchronization, so we create our own structure for a bucket. Each bucket is a small structure holding the chain head (<code>hlist_head</code>) together with the spinlock that protects it:</p>
+<div class="language-c highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_ht_bucket</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">spinlock_t</span><span class="w"> </span><span class="n">lock</span><span class="p">;</span>
+<span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">hlist_head</span><span class="w"> </span><span class="n">head</span><span class="p">;</span>
+<span class="p">};</span>
+</code></pre></div>
+<p>We chose per-bucket locks over a single table-wide lock because operations on different temporary inodes are independent. With one lock, every create and
+free would serialize; with per-bucket locks, two operations contend only when
+their keys hash to the same bucket.</p>
+<!--Each bucket is aligned to a cache line on SMP builds. Without this, several buckets would share one line, and a CPU taking one bucket's lock would invalidate that line for CPUs working on neighbouring buckets (false sharing), reintroducing contention between operations that are logically independent.-->
+
+<p>The overall tracker structure is defined as:</p>
+<div class="language-c highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_tino_tracker</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_ht_bucket</span><span class="w"> </span><span class="n">tbl</span><span class="p">[</span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">TINO_HTBL_BITS</span><span class="p">];</span>
+<span class="p">};</span>
+</code></pre></div>
+<h3 id="life-cycle">Life Cycle</h3>
+<ol>
+<li><strong>Mount:</strong> eVFS creates a hashtable on the superblock info struct and initialize all bucket locks.</li>
+<li><strong>Creation:</strong> When a temporary inode is allocated, it is added to the table.</li>
+<li><strong>Voluntary free:</strong> When the inode is freed from the <code>evfs_inode_free</code>, it is removed from the table. Note that linking an eVFS created inode to a directory entry does NOT remove it from the table unless the <code>evfs_inode_free</code> is called after.</li>
+<li><strong>Unmount:</strong> <code>put_super</code> walks every bucket with <code>hash_for_each_entry_safe</code>, removes each remaining entry, and releases the inode. After this pass the table is empty.</li>
+</ol>
+<h3 id="implementations">Implementations</h3>
+<p><div class="language-c highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">evfs_tino_hold</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_tino_tracker</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">tracker</span><span class="p">,</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">inode</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">ino</span><span class="p">)</span>
+</code></pre></div>
+Insert a newly created temporary inode.</p>
+<p>If the specified inode is already added to the table, return <code>-EEXIST</code>, else insert and return 0.</p>
+<hr />
+<p><div class="language-c highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">evfs_tino_release</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_tino_tracker</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">tracker</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">inode_num</span><span class="p">)</span>
+</code></pre></div>
+Remove an inode from the tracking structure.</p>
+<p>If the specified inode is not added to the table, return <code>-ENOENT</code>, else delete and return 0.</p>
+<hr />
+<p><div class="language-c highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">evfs_tino_tracker_init</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_tino_tracker</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">tracker</span><span class="p">)</span>
+</code></pre></div>
+Initialize every bucket at mount</p>
+<hr />
+<p><div class="language-c highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">evfs_tino_tracker_final</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_tino_tracker</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">tracker</span><span class="p">)</span>
+</code></pre></div>
+Release every entry in the inode tracking structure at unmount</p>
+<h3 id="limitation">Limitation</h3>
+<p>The table never resizes, but the number of live temporary inodes has no upper bound. Average chain length is <em>N / 2^<code>TINO_HTBL_BITS</code></em> for <em>N</em> tracked inodes, so under a workload that creates many temporary inodes, lookups and removals degrade from O(1) toward O(n), and each bucket lock is held for longer.</p>
+<!--We therefore plan to move to the kernel's resizable hash table, `<linux/rhashtable.h>`. It grows and shrinks automatically with the number of entries, which keeps chains short at any load. It also supplies its own concurrency control (lock-free lookups under RCU and per-bucket locking for updates), so our separate lock array would be removed.
+
+Because the table is hidden behind the interface above, the change is confined to the implementation of those four functions and to the embedded node type (`hlist_node` becomes `rhash_head`). The one behavioural change is that lookups would run under RCU, so a tracked inode's memory must be freed after an RCU grace period.-->
+
+<h2 id="tracking-blocks">Tracking Blocks</h2>
+<p>source code:</p>
+<ul>
+<li><code>fs/evfs/tblk.c</code>: helper functions that initialize, finalize the global inode. The actual track and untrack functions are implemented in file-system specific eVFS files because each file-system link blocks to an inode differently. </li>
+<li><code>include/linux/evfs.c</code>: structure definition for the temporary block tracking structure. </li>
+</ul>
+<blockquote>
+<p>eVFS block tracking mechanism are FS-dependent. For example, EXT4's implementation utilizes its extent tree helpers and F2FS implementation uses direct indexing for logical block addresses.</p>
+</blockquote>
+<h3 id="data-structure_1">Data structure</h3>
+<p>The tracking structure is the global inode's native mapping. eVFS will allocate an orphan inode if it finds a free inode on mount, then hold a pointer to it with <code>((struct evfs_tblk_tracker *) (tracker))-&gt;global_inode</code>. Note the global inode is not added to the temporary inode tracker to avoid eVFS users freeing the global inode.</p>
+<div class="language-c highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_tblk_tracker</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">inode</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">global_inode</span><span class="p">;</span>
+<span class="p">};</span>
+</code></pre></div>
+<ul>
+<li><strong>ext4:</strong> the inode's extent tree, keyed by logical block. One allocation
+  is one extent.</li>
+<li><strong>f2fs:</strong> the block-address slots of the inode's node tree (the inode
+  block, direct node blocks, and indirect and double-indirect node blocks).
+  One allocation of <span class="arithmatex">\(N\)</span> blocks occupies <span class="arithmatex">\(N\)</span> consecutive slots.</li>
+</ul>
+<p>An allocation is passed between eVFS and the file system as a descriptor called a virtual extent:</p>
+<div class="language-c highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_ext</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">phy</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">log</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">len</span><span class="p">;</span>
+<span class="p">};</span>
+</code></pre></div>
+<p>The descriptor is only an argument; it is not stored after the call returns. If the call is successful, the user-space program is responsible for recording the logical address mapped to the given physical address.</p>
+<h3 id="implementation">Implementation</h3>
+<p><div class="language-c highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">evfs_ext_track</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_tblk_tracker</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">tracker</span><span class="p">,</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_ext</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">vext</span><span class="p">)</span>
+</code></pre></div>
+Maps specified range into the global inode, and writes the chosen logical start to <code>vext-&gt;log</code>.</p>
+<p>Finds a possible logical range in the global inode to map the physical blocks. If logical addresses of the global inode is used up, this operation will fail with <code>-ENOSPC</code>.</p>
+<p>If a physical address in the extent is already tracked, blocks will not be mapped and the operation will fail with <code>-EEXIST</code>.</p>
+<hr />
+<p><div class="language-c highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">evfs_ext_untrack</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_tblk_tracker</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">tracker</span><span class="p">,</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_ext</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">vext</span><span class="p">)</span>
+</code></pre></div>
+Remove a mapped range from the global inode, and writes the removed physical block extent start address to <code>vext-&gt;phy</code>.</p>
+<p>if the range is not mapped, returns <code>-ENOENT</code>.</p>
+<hr />
+<div class="language-c highlight"><pre><span></span><code><span class="k">typedef</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="w"> </span><span class="n">evfs_inode_alloc_gbl</span><span class="p">)(</span><span class="k">struct</span><span class="w"> </span><span class="nc">super_block</span><span class="w"> </span><span class="o">*</span><span class="p">);</span>
+</code></pre></div>
+<p><div class="language-c highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">evfs_tblk_tracker_init</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">superblock</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">sb</span><span class="p">,</span><span class="w"> </span><span class="n">evfs_inode_alloc_gbl</span><span class="p">)</span>
+</code></pre></div>
+Allocate the global inode via <code>evfs_inode_alloc_gbl</code> and holds it to the tracker on mount.</p>
+<p>if fails, the tracker inode will be a <code>NULL</code> pointer, Subsequent eVFS block operations will not be allowed.</p>
+<hr />
+<p><div class="language-c highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">evfs_tblk_tracker_final</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">evfs_tblk_tracker</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">tracker</span><span class="p">)</span>
+</code></pre></div>
+Release the global inode.</p>
+<h3 id="lifecycle">Lifecycle</h3>
+<ol>
+<li><strong>Mount:</strong> eVFS creates the global inode as an orphaned inode with no blocks.</li>
+<li><strong>Allocate:</strong> <code>evfs_ext_track</code> maps the new blocks into the global inode and returns the logical start, which user space keeps as its handle.</li>
+<li><strong>Free:</strong> <code>evfs_ext_untrack</code> checks the range with the native lookup and unmaps it.</li>
+<li><strong>Swap:</strong> The range is checked the same way, then exchanged into the target inode, physical range in global inode will be swapped with the ones in the specified inode.</li>
+<li><strong>Unmount:</strong> Release the global inode with <code>iput(tracker-&gt;global_inode)</code>.</li>
+</ol>
+<h3 id="limitation_1">Limitation</h3>
+<p>The global inode can only map as many blocks as the file system allows for a single file. This cap differs by file system: <span class="arithmatex">\(2^{32}\)</span> blocks on ext4 (16 TiB on 4KB blocks) and about 1 billion blocks on F2FS (3.94 TiB). A pass that stages more than this at once must spread the blocks across multiple temporary inodes or work in batches.</p>
+<p>Running <code>evfs_extent_swap</code> concurrently on disjoint ranges and targets will also serialize. This is expected to be neglibible, since swaps are metadata-only and device throughput dominates. On devices that benefit from concurrent write streams, multiple global inode inode removes the restriction.</p>
+</section>
+
+            </main>
+        </div>
+        <hr><footer>
+    <div class="terminal-mkdocs-footer-grid">
+        <div id="terminal-mkdocs-footer-copyright-info">
+             Site built with <a href="http://www.mkdocs.org">MkDocs</a> and <a href="https://github.com/ntno/mkdocs-terminal">Terminal for MkDocs</a>.
+        </div>
+    </div>
+</footer>
+    </div>
+
+    
+    <div class="modal" id="mkdocs_search_modal" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="searchModalLabel">
+    <div class="modal-dialog modal-lg" role="search">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="searchModalLabel">Search</h5>
+                <button type="button" class="close btn btn-default btn-ghost" data-dismiss="modal" aria-label="Close">x</button>
+            </div>
+            <div class="modal-body">
+                <p id="searchInputLabel">Type to start searching</p>
+                <form>
+                    <div class="form-group">
+                        <input type="search" class="form-control" aria-labelledby="searchInputLabel" placeholder="" id="mkdocs-search-query" title="Please enter search terms here">
+                    </div>
+                </form>
+                <div id="mkdocs-search-results" data-no-results-text="No document matches found"></div>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div>
+    
+    
+</body>
+
+</html>

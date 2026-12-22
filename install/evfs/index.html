@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="generator" content="mkdocs-1.6.1, mkdocs-terminal-4.8.0">
+     
+     
+    
+    <link rel="canonical" href="https://pexwl.github.io/linux-evfs/install/evfs/"><link rel="icon" type="image/png" sizes="192x192" href="../../img/android-chrome-192x192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="../../img/android-chrome-512x512.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="../../img/apple-touch-icon.png" />
+<link rel="shortcut icon" type="image/png" sizes="48x48" href="../../img/favicon.ico" />
+<link rel="icon" type="image/png" sizes="16x16" href="../../img/favicon-16x16.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32x32.png" />
+
+
+    
+ 
+<title>eVFS Linux kernel - Linux eVFS Docs</title>
+
+
+<link href="../../css/fontawesome/css/fontawesome.min.css" rel="stylesheet">
+<link href="../../css/fontawesome/css/solid.min.css" rel="stylesheet">
+<link href="../../css/normalize.css" rel="stylesheet">
+<link href="../../css/terminal.css" rel="stylesheet">
+<link href="../../css/theme.css" rel="stylesheet">
+<link href="../../css/theme.tile_grid.css" rel="stylesheet">
+<link href="../../css/theme.footer.css" rel="stylesheet">
+<!-- sans color palette -->
+<link href="../../css/palettes/sans.css" rel="stylesheet">
+
+<!-- page layout -->
+<style>
+/* initially set page layout to a one column grid */
+.terminal-mkdocs-main-grid {
+    display: grid;
+    grid-column-gap: 1.4em;
+    grid-template-columns: auto;
+    grid-template-rows: auto;
+}
+
+/*  
+*   when side navigation is not hidden, use a two column grid.  
+*   if the screen is too narrow, fall back to the initial one column grid layout.
+*   in this case the main content will be placed under the navigation panel. 
+*/
+@media only screen and (min-width: 70em) {
+    .terminal-mkdocs-main-grid {
+        grid-template-columns: 4fr 9fr;
+    }
+}</style>
+
+
+
+    
+    <link href="../../style/main.css" rel="stylesheet"> 
+    <link href="../../style/pygments.css" rel="stylesheet">  
+    
+    
+
+    
+    <!-- search css support -->
+<link href="../../css/search/bootstrap-modal.css" rel="stylesheet">
+<!-- search scripts -->
+<script>
+    var base_url = "../..",
+    shortcuts = "{}";
+</script>
+<script src="../../js/jquery/jquery-1.10.1.min.js" defer></script>
+<script src="../../js/bootstrap/bootstrap.min.js" defer></script>
+<script src="../../js/mkdocs/base.js" defer></script>
+    
+    
+    
+    
+    <script src="https://cdn.jsdelivr.net/npm/katex@0/dist/katex.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/katex@0/dist/contrib/auto-render.min.js"></script>
+    
+    <script src="../../scripts/katex.js"></script>
+    
+    <script src="../../search/main.js"></script>
+    
+
+    
+</head>
+
+<body class="terminal"><div class="container">
+    <div class="terminal-nav">
+        <header class="terminal-logo">
+            <div id="mkdocs-terminal-site-name" class="logo terminal-prompt"><a href="https://pexwl.github.io/linux-evfs/" class="no-style">Linux eVFS Docs</a></div>
+        </header>
+        
+        <nav class="terminal-menu">
+            
+            <ul vocab="https://schema.org/" typeof="BreadcrumbList">
+                
+                
+                <li property="itemListElement" typeof="ListItem">
+                    <a href="../.." class="menu-item " property="item" typeof="WebPage">
+                        <span property="name">Home</span>
+                    </a>
+                    <meta property="position" content="0">
+                </li>
+                
+                
+                
+                
+                
+                
+                
+                    
+                    
+
+
+<li property="itemListElement" typeof="ListItem">
+    <a href="#" class="menu-item" data-toggle="modal" data-target="#mkdocs_search_modal" property="item" typeof="SearchAction">
+        <i aria-hidden="true" class="fa fa-search"></i> <span property="name">Search</span>
+    </a>
+    <meta property="position" content="1">
+</li>
+                    
+            </ul>
+            
+        </nav>
+    </div>
+</div>
+        
+    <div class="container">
+        <div class="terminal-mkdocs-main-grid"><aside id="terminal-mkdocs-side-panel"><nav>
+    <ul class="terminal-mkdocs-side-nav-items">
+        
+          <li class="terminal-mkdocs-side-nav-li">
+    
+    
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../..">Home</a>
+        
+    
+    
+    
+       </li>
+        
+          <li class="terminal-mkdocs-side-nav-li">
+    
+        
+        
+        
+            
+    
+        
+        <span class="
+        
+    terminal-mkdocs-side-nav-item--active terminal-mkdocs-side-nav-section-no-index">Installation</span>
+    
+    
+        
+        
+            <ul class="terminal-mkdocs-side-nav-li-ul">
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        <span class="terminal-mkdocs-side-nav-item--active">eVFS Linux kernel</span>
+    
+    </li>
+            
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../test-infra/">Test Infrastructure</a>
+        
+    
+    </li>
+            
+            
+    </ul>
+        
+    
+       </li>
+        
+          <li class="terminal-mkdocs-side-nav-li">
+    
+        
+        
+        
+            
+    
+        
+        
+            
+            
+            <span class="
+        
+    terminal-mkdocs-side-nav-item terminal-mkdocs-side-nav-section-no-index">Design</span>
+        
+    
+    
+        
+        
+            <ul class="terminal-mkdocs-side-nav-li-ul">
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../../design/test-infra/">Test Infrastructure</a>
+        
+    
+    </li>
+            
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../../design/tblk%2Btino/">Temporary Block and Inode Tracking</a>
+        
+    
+    </li>
+            
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../../design/evfs/">eVFS Interface</a>
+        
+    
+    </li>
+            
+            
+    </ul>
+        
+    
+       </li>
+        
+          <li class="terminal-mkdocs-side-nav-li">
+    
+        
+        
+        
+            
+    
+        
+        
+            
+            
+            <span class="
+        
+    terminal-mkdocs-side-nav-item terminal-mkdocs-side-nav-section-no-index">Component Specific Status</span>
+        
+    
+    
+        
+        
+            <ul class="terminal-mkdocs-side-nav-li-ul">
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../../status/test-infra/">Testing Infrastructure</a>
+        
+    
+    </li>
+            
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../../status/tblk%2Btino/">Temporary Block and Inode Tracking</a>
+        
+    
+    </li>
+            
+        
+            
+            
+             
+                <li class="terminal-mkdocs-side-nav-li-ul-li">
+    
+        
+        
+            <a class="terminal-mkdocs-side-nav-item" href="../../status/evfs/">eVFS Interface</a>
+        
+    
+    </li>
+            
+            
+    </ul>
+        
+    
+       </li>
+        
+    </ul>
+</nav><hr>
+<nav>
+    <ul>
+        <li><a href="#building-and-installing-linux-kernel-with-evfs">Building and Installing Linux Kernel with eVFS</a></li>
+        <li><a href="#prerequisites">Prerequisites</a></li><li><a href="#building-and-installing">Building and Installing</a></li><li><a href="#some-useful-tutorials">Some useful tutorials</a></li><li><a href="#references">Reference(s)</a></li>
+    </ul>
+</nav>
+</aside>
+            <main id="terminal-mkdocs-main-content">
+<section id="mkdocs-terminal-content">
+    <h1 id="building-and-installing-linux-kernel-with-evfs">Building and Installing Linux Kernel with eVFS</h1>
+<h2 id="prerequisites">Prerequisites</h2>
+<h3 id="debian-based-debian-ubuntu">Debian-based (Debian, Ubuntu)</h3>
+<div class="language-sh highlight"><pre><span></span><code>apt<span class="w"> </span>install<span class="w"> </span>libncurses5-dev<span class="w"> </span>gcc<span class="w"> </span>make<span class="w"> </span>git<span class="w"> </span>exuberant-ctags<span class="w"> </span>bc<span class="w"> </span>libssl-dev<span class="w"> </span>rsync
+</code></pre></div>
+<h3 id="redhat-based-fedora-centos">RedHat-based (Fedora, CentOS)</h3>
+<div class="language-text highlight"><pre><span></span><code>dnf install gcc make git ctags ncurses-devel openssl-devel rsync
+</code></pre></div>
+<h2 id="building-and-installing">Building and Installing</h2>
+<ol>
+<li>
+<p>Download the linux source archive linux-6.8.0 from <a href="https://kernel.org">kernel.org</a>. Put the source code archive in <code>$HOME/dev</code>. (You can put it anywhere you like, but we would use this path for this tutorial)
+   <div class="language-sh highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span><span class="nv">$HOME</span>/dev
+wget<span class="w"> </span>https://www.kernel.org/pub/linux/kernel/v6.x/linux-6.8.tar.gz
+</code></pre></div></p>
+</li>
+<li>
+<p>Extract the source code
+   <div class="language-sh highlight"><pre><span></span><code>tar<span class="w"> </span>-xvf<span class="w"> </span>linux-6.8.tar.gz
+</code></pre></div></p>
+</li>
+<li>
+<p>Download eVFS
+   <div class="language-sh highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/pexwl/linux-evfs.git
+</code></pre></div></p>
+</li>
+<li>
+<p>Copy them into kernel
+   <div class="language-sh highlight"><pre><span></span><code>rsync<span class="w"> </span>-av<span class="w"> </span>--exclude<span class="o">={</span><span class="s1">'.*.swp'</span>,<span class="s1">'.*.swo'</span><span class="o">}</span><span class="w"> </span>evfs/linux-6.8/*<span class="w"> </span>linux-6.8/.
+</code></pre></div></p>
+</li>
+<li>
+<p>Make the default configuration once
+   <div class="language-sh highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>linux-6.8
+make<span class="w"> </span>defconfig
+</code></pre></div></p>
+</li>
+<li>
+<p>Change your configuration
+   <div class="language-sh highlight"><pre><span></span><code>make<span class="w"> </span>nconfig
+</code></pre></div>
+   Enable F2FS, EXT4; Find eVFS under the file system menu and enable it</p>
+</li>
+<li>
+<p>Build the kernel
+   <div class="language-sh highlight"><pre><span></span><code>make
+</code></pre></div>
+   or if you are on a multi-processor machine where X is the cores you want to use
+   <div class="language-sh highlight"><pre><span></span><code>make<span class="w"> </span>-jX
+</code></pre></div></p>
+</li>
+<li>
+<p>Install the kernel
+   <br/><br/>
+   * You may need to add <code>sudo</code> before the install command if you do not have permission to install the kernel.
+   <div class="language-sh highlight"><pre><span></span><code>make<span class="w"> </span>headers_install<span class="w"> </span><span class="nv">INSTALL_HDR_PATH</span><span class="o">=</span>/usr
+make<span class="w"> </span>install
+</code></pre></div>
+   Before building and running test cases, please reboot and check the latest kernel build and installation is successful.</p>
+</li>
+</ol>
+<h2 id="some-useful-tutorials">Some useful tutorials</h2>
+<h3 id="debugging-the-kernel">Debugging the Kernel</h3>
+<ul>
+<li><a href="https://www.kernel.org/doc/html/v6.8/dev-tools/kgdb.html">Turning on Kernel Flags</a></li>
+<li><a href="https://www.redhat.com/zh-tw/blog/debugging-kernel-qemulibvirt">Debugging with QEMU</a></li>
+</ul>
+<h3 id="building-the-kernel-without-an-vm">Building the kernel without an VM</h3>
+<p>Building linux kernel from source inside an VM can feel sluggish and debugging kernel via KGDB over an SSH session can clutter your view of the source code. Luckily, hypervisors like QEMU can boot a kernel image directly while mounting a disk image that holds the userspace environment. Below are reference guides on settings up this workflow with QEMU.</p>
+<blockquote>
+<ul>
+<li><strong>Caution</strong>: Do not copy and run every command in these tutorials as-is. Some commands may target a different CPU architecture, read/write to different file path or install unwanted binaries on your machine.</li>
+<li>Even when building on a non-Linux host OS, you still must enable EXT4, F2FS and eVFS in the kernel configuration to test it.</li>
+</ul>
+</blockquote>
+<h4 id="building-the-kernel">Building the Kernel</h4>
+<ul>
+<li>Linux: <a href="./">eVFS Linux Kernel</a></li>
+<li>MacOS: <a href="https://seiya.me/blog/building-linux-on-macos-natively">Building Linux kernel on macOS natively</a></li>
+<li>Windows users should run a Linux VM or WSL2</li>
+</ul>
+<h4 id="creating-a-disk-image-that-holds-a-userspace-environment">Creating a disk image that holds a userspace environment</h4>
+<ol>
+<li>Create a disk image with <code>truncate</code> and <code>mkfs.ext4</code></li>
+<li>Populate the userspace root filesystem (for example, using <a href="https://wiki.debian.org/Debootstrap">debootstrap</a> on Debian/Ubuntu, <code>dnf --installroot</code> on RedHat-based distros, or a prebuilt/Buildroot rootfs)</li>
+</ol>
+<h4 id="booting-kernel-with-qemu">Booting kernel with QEMU</h4>
+<p>The commands below boot a kernel image with QEMU. Replace <code>kernel_image</code> with the built linux kernel at <code>$HOME/dev/linux-6.8/arch/&lt;ARCH&gt;/boot/Image</code>, and <code>rootdisk.img</code> with the raw disk image file containing the userspace files.</p>
+<p>For <code>x86_64</code>:
+<div class="language-sh highlight"><pre><span></span><code>qemu-system-x86_64<span class="w"> </span>-kernel<span class="w"> </span>/path/to/kernel_image<span class="w"> </span>-drive<span class="w"> </span><span class="nv">file</span><span class="o">=</span>/path/to/rootdisk.img,format<span class="o">=</span>raw<span class="w"> </span>-append<span class="w"> </span><span class="s2">"root=/dev/sda"</span>
+</code></pre></div></p>
+<p>For <code>arm64</code>:
+<div class="language-sh highlight"><pre><span></span><code>qemu-system-aarch64<span class="w"> </span>-machine<span class="w"> </span>virt<span class="w"> </span>-kernel<span class="w"> </span>/path/to/kernel_image<span class="w"> </span>-drive<span class="w"> </span><span class="nv">file</span><span class="o">=</span>/path/to/rootdisk.img,format<span class="o">=</span>raw<span class="w"> </span>-append<span class="w"> </span><span class="s2">"root=/dev/vda"</span>
+</code></pre></div></p>
+<h2 id="references">Reference(s)</h2>
+<ul>
+<li><a href="https://kernelnewbies.org/KernelBuild">KernelBuild - Linux Kernel Newbies</a></li>
+<li><a href="https://qemu-project.gitlab.io/qemu/system/linuxboot.html">Direct Linux boot - QEMU documentation</a></li>
+</ul>
+</section>
+
+            </main>
+        </div>
+        <hr><footer>
+    <div class="terminal-mkdocs-footer-grid">
+        <div id="terminal-mkdocs-footer-copyright-info">
+             Site built with <a href="http://www.mkdocs.org">MkDocs</a> and <a href="https://github.com/ntno/mkdocs-terminal">Terminal for MkDocs</a>.
+        </div>
+    </div>
+</footer>
+    </div>
+
+    
+    <div class="modal" id="mkdocs_search_modal" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="searchModalLabel">
+    <div class="modal-dialog modal-lg" role="search">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="searchModalLabel">Search</h5>
+                <button type="button" class="close btn btn-default btn-ghost" data-dismiss="modal" aria-label="Close">x</button>
+            </div>
+            <div class="modal-body">
+                <p id="searchInputLabel">Type to start searching</p>
+                <form>
+                    <div class="form-group">
+                        <input type="search" class="form-control" aria-labelledby="searchInputLabel" placeholder="" id="mkdocs-search-query" title="Please enter search terms here">
+                    </div>
+                </form>
+                <div id="mkdocs-search-results" data-no-results-text="No document matches found"></div>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div>
+    
+    
+</body>
+
+</html>
